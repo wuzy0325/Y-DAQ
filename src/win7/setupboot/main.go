@@ -16,25 +16,32 @@ import (
 var installer []byte
 
 func main() {
+	if err := runInstaller(); err != nil {
+		fail(err.Error())
+	}
+}
+
+func runInstaller() error {
 	// NSIS 启动阶段必须能写 %TEMP%。这里把 TEMP 指向一个确认可写的目录，
 	// 再把内嵌安装包释放到该目录并启动，避免系统 TEMP 被安全软件/策略限制。
 	tempDir, err := prepareWritableDir()
 	if err != nil {
-		fail("无法创建可写临时目录: " + err.Error())
+		return fmt.Errorf("无法创建可写临时目录: %w", err)
 	}
+	defer os.RemoveAll(tempDir)
 	setupPath := filepath.Join(tempDir, "yx-daq-installer.exe")
 	if err := os.WriteFile(setupPath, installer, 0700); err != nil {
-		fail("无法释放安装程序: " + err.Error())
+		return fmt.Errorf("无法释放安装程序: %w", err)
 	}
-	_ = os.Setenv("TEMP", tempDir)
-	_ = os.Setenv("TMP", tempDir)
 
 	cmd := exec.Command(setupPath, os.Args[1:]...)
+	cmd.Env = append(os.Environ(), "TEMP="+tempDir, "TMP="+tempDir)
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 	if err := cmd.Run(); err != nil {
-		fail("安装程序退出失败: " + err.Error())
+		return fmt.Errorf("安装程序退出失败: %w", err)
 	}
+	return nil
 }
 
 func prepareWritableDir() (string, error) {
@@ -53,13 +60,20 @@ func prepareWritableDir() (string, error) {
 			lastErr = err
 			continue
 		}
-		probe := filepath.Join(dir, ".write-test")
+		// NSIS 会锁住自己的 exe，每次启动只能释放到本次独占的子目录。
+		runDir, err := os.MkdirTemp(dir, "run-")
+		if err != nil {
+			lastErr = err
+			continue
+		}
+		probe := filepath.Join(runDir, ".write-test")
 		if err := os.WriteFile(probe, []byte("ok"), 0600); err != nil {
+			_ = os.RemoveAll(runDir)
 			lastErr = err
 			continue
 		}
 		_ = os.Remove(probe)
-		return dir, nil
+		return runDir, nil
 	}
 	if lastErr == nil {
 		lastErr = fmt.Errorf("没有候选目录")
