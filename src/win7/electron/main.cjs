@@ -87,9 +87,13 @@ function waitForBackend(timeoutMs = 20000) {
   const deadline = Date.now() + timeoutMs
   return new Promise((resolve, reject) => {
     const probe = () => {
+      if (!backendProcess) {
+        reject(new Error('后端进程已退出，可能端口被占用'))
+        return
+      }
       const request = http.get(`${BACKEND_ORIGIN}/api/health`, response => {
         response.resume()
-        if (response.statusCode === 200) {
+        if (response.statusCode === 200 && backendProcess) {
           resolve()
           return
         }
