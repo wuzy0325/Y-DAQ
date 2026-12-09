@@ -5,15 +5,21 @@
   NSIS Error
   Error writing temporary file. Make sure your temp folder is valid.
 
-说明安装程序无法写入当前用户的 %TEMP% 目录（常见于受限账户、临时目录被安全软件
-重定向或 TEMP 指向不存在的路径）。安装包本身没有损坏，任选一种方式安装：
+说明 NSIS 安装程序无法写入当前用户的 %TEMP% 目录（常见于受限账户、临时目录被安全
+软件重定向或 TEMP 指向不存在的路径）。安装包本身没有损坏，任选一种方式安装：
 
-方式一：使用修复脚本（推荐，仍然安装到系统）
+方式一：使用单文件安装启动器（推荐）
+  1. 双击 YX-DAQ-win7-Setup.exe；
+  2. 启动器会自动选择可写临时目录并设置 TEMP/TMP，再启动内嵌的安装程序；
+  3. 后续按正常安装向导操作。
+  该文件约 74 MB，已包含完整安装包，不需要再放其他文件。
+
+方式二：使用修复脚本
   1. 将 install-win7-with-temp.cmd 与安装包放在同一目录；
   2. 双击 install-win7-with-temp.cmd；
   3. 脚本会把 TEMP 指向安装包所在目录下的 yx-daq-temp，再启动安装程序。
 
-方式二：使用免安装 ZIP
+方式三：使用免安装 ZIP
   1. 解压 YX-DAQ-win7-0.1.0-win7.1-win.zip 到任意可写目录；
   2. 双击 YX-DAQ-win7.exe 运行。
   ZIP 版本不需要安装，也不会使用 %TEMP% 解压。

@@ -48,10 +48,12 @@ Go 后端 (src/main.go + src/win7/server)
 
 这是 NSIS 安装器无法写入当前用户 `%TEMP%` 导致的，不是安装包损坏。任选一种：
 
+- **推荐**：运行 `YX-DAQ-win7-Setup.exe`。单文件启动器会自动选择可写目录、设置 `TEMP`/`TMP`，再启动内嵌安装包。
 - 使用 `install-win7-with-temp.cmd`（与安装包同目录）启动；脚本把 TEMP 指向安装包目录下的 `yx-daq-temp`。
 - 使用免安装 ZIP：解压后直接运行 `YX-DAQ-win7.exe`，不使用 `%TEMP%`。
 
 详见 [安装说明.txt](安装说明.txt)。
+
 ## 3. 构建
 
 ### 3.1 一次性准备
@@ -74,6 +76,7 @@ npm run dist:win7
 
 产物：
 
+- `src/win7/electron/dist/YX-DAQ-win7-Setup.exe`（**推荐**，自动处理 TEMP）
 - `src/win7/electron/dist/yx-daq-<version>-amd64-installer.exe`
 - `src/win7/electron/dist/win-unpacked/`（免安装目录）
 
@@ -82,6 +85,7 @@ npm run dist:win7
 1. `src/frontend` 的 `npm run build`
 2. 用 Go 1.20.14 构建 `src/win7/electron/backend/yx-daq-backend.exe`（内嵌前端 dist）
 3. `electron-builder --win nsis --x64`
+4. `src/win7/setupboot` 构建单文件启动器（内嵌 NSIS 安装包）
 
 ### 3.3 仅构建/调试后端
 
@@ -109,6 +113,10 @@ go build -o win7/electron/backend/yx-daq-backend.exe .
 - 后端：`/api/health`、`/api/rpc`（客户端头 + 同源校验）、WebSocket 事件、静态资源 smoke test 通过
 - Electron 28（本机 Win11 用于验证 shell/前端）：页面加载、路由、设置弹窗、设备表格、IPC 注入均通过
 - Electron 22 在 Win11 24H2 本机会启动崩溃（`0xc0000005`），**Win7 SP1 x64 真机验证待执行**
+- 单文件安装启动器（自动处理 TEMP）
+  - 文件：`YX-DAQ-win7-Setup.exe`（73,728,512 bytes）
+  - SHA256：`B33A8864BD2714D6566765CA9A2FA54FC963DE366F54835CA943F01F9E885F1C`
+  - 本机 `/S /D=<临时目录>` 安装通过，安装后后端 `/api/health` 通过
 - NSIS 安装包已构建成功（未签名）
   - 文件：`yx-daq-0.1.0-win7.1-amd64-installer.exe`（72,071,607 bytes）
   - SHA256：`CB72D16062F6A272F029C3548A2DD2BE6C42166C1673E2F483725FB3E1B8FACB`
