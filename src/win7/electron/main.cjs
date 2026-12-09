@@ -71,6 +71,18 @@ function requestBackendShutdown() {
   return postBackend('/api/shutdown', {}, 2000)
 }
 
+function waitForBackendExit(timeoutMs = 8000) {
+  const deadline = Date.now() + timeoutMs
+  return new Promise(resolve => {
+    const timer = setInterval(() => {
+      if (!backendProcess || backendProcess.exitCode !== null || Date.now() >= deadline) {
+        clearInterval(timer)
+        resolve()
+      }
+    }, 100)
+  })
+}
+
 function waitForBackend(timeoutMs = 20000) {
   const deadline = Date.now() + timeoutMs
   return new Promise((resolve, reject) => {
@@ -264,7 +276,7 @@ app.on('before-quit', event => {
   shutdownRequested = true
   isQuitting = true
   event.preventDefault()
-  requestBackendShutdown().then(() => new Promise(resolve => setTimeout(resolve, 1200))).finally(() => {
+  requestBackendShutdown().then(waitForBackendExit).finally(() => {
     if (backendProcess) {
       backendProcess.kill()
       backendProcess = null
