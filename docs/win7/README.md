@@ -116,12 +116,12 @@ go build -o win7/electron/backend/yx-daq-backend.exe .
 - Electron 28（本机 Win11 用于验证 shell/前端）：页面加载、路由、设置弹窗、设备表格、IPC 注入均通过
 - Electron 22 在 Win11 24H2 本机会启动崩溃（`0xc0000005`），**Win7 SP1 x64 真机验证待执行**
 - 单文件安装启动器（自动处理 TEMP）
-  - 文件：`YX-DAQ-win7-Setup.exe`（73,848,320 bytes）
-  - SHA256：`BA6F6AA7EA03E2B121E44CB23E6C1671FB61995A5FA9126FFD29C7B8F89F06CF`
+  - 文件：`YX-DAQ-win7-Setup-20261209.exe`（73,848,320 bytes）
+  - SHA256：`4009F7E342CEAF2C5711DCD666313E3FAB683086C45B0C5C5D221F0029E7C3DC`
   - 本机 `/S /D=<临时目录>` 安装通过，安装后后端 `/api/health` 通过
 - NSIS 安装包已构建成功（未签名）
-  - 文件：`yx-daq-0.1.0-win7.1-amd64-installer.exe`（72,191,575 bytes）
-  - SHA256：`223E2DFD7636EAE75C5E040A3FF68D3531ACD231AA330E085D7F8964AB243EB8`
+  - 文件：`yx-daq-0.1.0-win7.1-amd64-installer.exe`（72,191,571 bytes）
+  - SHA256：`9CCA807D7997ADA11CE27E29D72E7201C97B0C6EA4F27DD40593BB64A22BF88B`
   - 本机 `/S /D=<临时目录>` 静默安装通过，安装目录包含 `YX-DAQ-win7.exe` 与
     `resources/backend/yx-daq-backend.exe`
 - 免安装 ZIP（用于 `%TEMP%` 不可写的环境）

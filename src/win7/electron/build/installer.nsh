@@ -16,4 +16,3 @@
   Pop $0
   Sleep 1000
 !macroend
-
