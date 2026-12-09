@@ -6,7 +6,8 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"time"
+	"syscall"
+	"unsafe"
 )
 
 // 内嵌 NSIS 安装包；构建前由 scripts/build-setup-boot.ps1 复制到本目录。
@@ -67,7 +68,11 @@ func prepareWritableDir() (string, error) {
 }
 
 func fail(message string) {
-	fmt.Fprintln(os.Stderr, message)
-	time.Sleep(3 * time.Second)
+	text, _ := syscall.UTF16PtrFromString(message)
+	title, _ := syscall.UTF16PtrFromString("YX-DAQ Win7 安装")
+	user32 := syscall.NewLazyDLL("user32.dll")
+	messageBox := user32.NewProc("MessageBoxW")
+	// 错误对话框失败时无更好兜底，直接退出。
+	_, _, _ = messageBox.Call(0, uintptr(unsafe.Pointer(text)), uintptr(unsafe.Pointer(title)), 0x10)
 	os.Exit(1)
 }

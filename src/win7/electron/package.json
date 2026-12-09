@@ -53,6 +53,7 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "YX-DAQ",
+      "include": "build/installer.nsh",
       "artifactName": "yx-daq-${version}-amd64-installer.exe"
     }
   }

@@ -28,7 +28,7 @@ $env:GOARCH = "amd64"
 
 Push-Location $projectDir
 try {
-    & $GoExe build -trimpath -buildvcs=false -ldflags "-s -w" -o $output .
+    & $GoExe build -trimpath -buildvcs=false -ldflags "-H windowsgui -s -w" -o $output .
 } finally {
     Pop-Location
 }
