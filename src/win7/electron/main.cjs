@@ -32,8 +32,12 @@ function startBackend() {
   })
   backendProcess.once('exit', code => {
     backendProcess = null
-    if (!isQuitting && code !== 0) {
-      dialog.showErrorBox('YX-DAQ 后端异常退出', `退出代码: ${code}`)
+    if (!isQuitting) {
+      if (code !== 0) {
+        dialog.showErrorBox('YX-DAQ 后端异常退出', `退出代码: ${code}`)
+      }
+      // 后端被安装器通过 /api/shutdown 正常关闭时，主进程也应退出，
+      // 否则 NSIS 会一直认为应用仍在运行。
       app.quit()
     }
   })

@@ -84,9 +84,9 @@ func main() {
 		wailscompat.CloseWindow(body.Name)
 		w.WriteHeader(http.StatusNoContent)
 	})
-	mux.HandleFunc("/api/shutdown", func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPost {
-			http.Error(w, "仅支持 POST", http.StatusMethodNotAllowed)
+	shutdown := func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost && r.Method != http.MethodGet {
+			http.Error(w, "仅支持 GET/POST", http.StatusMethodNotAllowed)
 			return
 		}
 		w.WriteHeader(http.StatusAccepted)
@@ -94,7 +94,10 @@ func main() {
 			time.Sleep(100 * time.Millisecond)
 			core.Shutdown()
 		}()
-	})
+	}
+	mux.HandleFunc("/api/shutdown", shutdown)
+	// 安装器用 GET 请求优雅关闭应用（NSIS INetC 的 post 在部分环境不可用）。
+	mux.HandleFunc("/api/quit", shutdown)
 	mux.Handle("/", winserver.NewStaticHandler(dist))
 
 	server := &http.Server{
