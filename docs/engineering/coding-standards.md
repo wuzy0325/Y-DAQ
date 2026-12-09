@@ -18,6 +18,7 @@ internal/app/
 ├── service_motion.go     # MotionService → 运动控制绑定
 ├── service_three_hole.go # ThreeHoleService → 三孔测试绑定
 ├── service_five_hole.go  # FiveHoleService → 五孔测试绑定
+├── service_pitot.go      # PitotService → 皮托管测试绑定
 ├── service_calibration.go# CalibrationService → 五孔校准绑定
 ├── service_data.go       # DataService → 录制/回放绑定
 ├── service_config.go     # ConfigService → 配置/路径绑定
@@ -48,8 +49,7 @@ func (s *DeviceService) SelectXxx() (string, error) { ... }
 - nil check 放在第一行：`if s.Core.ConfigManager == nil { return err }`
 - 错误直接向上抛出，不在绑定层吞没
 - `Core` 是依赖注入汇聚点，不写业务逻辑；业务服务（`*TraversalService` 等）在 `internal/<domain>/` 包内
-- 8 个 Service 在 `main.go` 中通过 `application.NewService(...)` 注册
-
+- 10 个 Service 在 `main.go` 中通过 `application.NewService(...)` 注册
 ### 1.2 服务生命周期
 
 所有测试/采集服务统一实现 Start → Pause → Resume → Stop 生命周期：
@@ -707,7 +707,7 @@ Wails 绑定 (@bindings/yx-daq/internal/app)  ← stores/views 静态导入
 | `interface{}` 在 ConfigStore 中 | 需要来回 JSON 转换 | 泛型 `ConfigStore[T]` |
 | `json.Marshal` → `json.Unmarshal` 转类型 | 性能浪费，类型不安全 | 直接 `Get()` 返回强类型 |
 | `fmt.Errorf("...: %v", err)` | 断错误链 | 用 `%w` |
-| Go 文件超过 500 行 | 难以维护 | 拆分子文件 |
+| Go 文件超过 500 行（领域 service 主文件超过 800 行） | 难以维护 | 拆分子文件 |
 | 前端 store 中动态 import Wails 绑定 | 每次调用都重复解析 | 静态 import |
 | 在 `components/` 中引用 `views/` | 违反分层 | views 引用 components |
 | 手动编辑 `src/frontend/bindings/` | 自动生成，下次构建覆盖 | 通过 `wails3 generate bindings` 重新生成 |

@@ -2206,6 +2206,758 @@ export enum MotionControllerType {
 };
 
 /**
+ * PitotAtmSource 大气压/气流温度数据源（每探针独立配置）
+ */
+export class PitotAtmSource {
+    /**
+     * device=设备读取 / manual=手动写入
+     */
+    "mode": PitotAtmSourceMode;
+
+    /**
+     * Mode=device 时有效
+     */
+    "deviceId": string;
+
+    /**
+     * Mode=device 时有效
+     */
+    "channel": number;
+
+    /**
+     * Mode=manual 时有效
+     */
+    "manualValue": number;
+
+    /** Creates a new PitotAtmSource instance. */
+    constructor($$source: Partial<PitotAtmSource> = {}) {
+        if (!("mode" in $$source)) {
+            this["mode"] = PitotAtmSourceMode.$zero;
+        }
+        if (!("deviceId" in $$source)) {
+            this["deviceId"] = "";
+        }
+        if (!("channel" in $$source)) {
+            this["channel"] = 0;
+        }
+        if (!("manualValue" in $$source)) {
+            this["manualValue"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new PitotAtmSource instance from a string or object.
+     */
+    static createFrom($$source: any = {}): PitotAtmSource {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new PitotAtmSource($$parsedSource as Partial<PitotAtmSource>);
+    }
+}
+
+/**
+ * PitotAtmSourceMode 大气压/气流温度数据源模式
+ */
+export enum PitotAtmSourceMode {
+    /**
+     * The Go zero value for the underlying type of the enum.
+     */
+    $zero = "",
+
+    /**
+     * PitotSourceDevice 设备读取（压力扫描阀上的大气压/大气温度通道，或温度扫描阀的通道）
+     */
+    PitotSourceDevice = "device",
+
+    /**
+     * PitotSourceManual 手动写入固定值
+     */
+    PitotSourceManual = "manual",
+};
+
+/**
+ * PitotChannelRole 皮托管通道语义角色
+ */
+export enum PitotChannelRole {
+    /**
+     * The Go zero value for the underlying type of the enum.
+     */
+    $zero = "",
+
+    /**
+     * 总压（皮托管全压孔）
+     */
+    RolePitot_Pt = "pitot.pt",
+
+    /**
+     * 静压（静压孔）
+     */
+    RolePitot_Ps = "pitot.ps",
+};
+
+/**
+ * PitotInterpolationResult 皮托管流速解析结果
+ * 压力字段约定：PtProbe/PsProbe 为表压，PtAbs/PsAbs 为叠加当地大气压后的绝对压力；
+ * SATProbe 为静温（K），SoundSpeed 为当地声速（m/s），Compressible 标记是否走可压缩公式。
+ */
+export class PitotInterpolationResult {
+    /**
+     * 总压（表压 Pa）
+     */
+    "ptProbe": number;
+
+    /**
+     * 静压（表压 Pa）
+     */
+    "psProbe": number;
+
+    /**
+     * 绝对总压（Pa）
+     */
+    "ptAbs": number;
+
+    /**
+     * 绝对静压（Pa）
+     */
+    "psAbs": number;
+
+    /**
+     * 总静压差 Pt-Ps（Pa）；可压缩时不等同于 1/2ρV²
+     */
+    "impactPressure": number;
+
+    /**
+     * 动压 q=1/2ρV²（Pa）
+     */
+    "dynamicPressure": number;
+
+    /**
+     * 密度（kg/m³）
+     */
+    "density": number;
+
+    /**
+     * 静温 Ts（K）
+     */
+    "satProbe": number;
+
+    /**
+     * 当地声速 c（m/s）
+     */
+    "soundSpeed": number;
+
+    /**
+     * 马赫数
+     */
+    "machProbe": number;
+
+    /**
+     * 流速 V（m/s）
+     */
+    "velocityProbe": number;
+
+    /**
+     * true=可压缩公式，false=低速不可压缩公式
+     */
+    "compressible": boolean;
+
+    /**
+     * 结果是否有效
+     */
+    "valid": boolean;
+    "errorMsg"?: string;
+
+    /** Creates a new PitotInterpolationResult instance. */
+    constructor($$source: Partial<PitotInterpolationResult> = {}) {
+        if (!("ptProbe" in $$source)) {
+            this["ptProbe"] = 0;
+        }
+        if (!("psProbe" in $$source)) {
+            this["psProbe"] = 0;
+        }
+        if (!("ptAbs" in $$source)) {
+            this["ptAbs"] = 0;
+        }
+        if (!("psAbs" in $$source)) {
+            this["psAbs"] = 0;
+        }
+        if (!("impactPressure" in $$source)) {
+            this["impactPressure"] = 0;
+        }
+        if (!("dynamicPressure" in $$source)) {
+            this["dynamicPressure"] = 0;
+        }
+        if (!("density" in $$source)) {
+            this["density"] = 0;
+        }
+        if (!("satProbe" in $$source)) {
+            this["satProbe"] = 0;
+        }
+        if (!("soundSpeed" in $$source)) {
+            this["soundSpeed"] = 0;
+        }
+        if (!("machProbe" in $$source)) {
+            this["machProbe"] = 0;
+        }
+        if (!("velocityProbe" in $$source)) {
+            this["velocityProbe"] = 0;
+        }
+        if (!("compressible" in $$source)) {
+            this["compressible"] = false;
+        }
+        if (!("valid" in $$source)) {
+            this["valid"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new PitotInterpolationResult instance from a string or object.
+     */
+    static createFrom($$source: any = {}): PitotInterpolationResult {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new PitotInterpolationResult($$parsedSource as Partial<PitotInterpolationResult>);
+    }
+}
+
+/**
+ * PitotMotionAxisMapping 皮托管运动轴映射（每轴独立选位移机构）
+ */
+export class PitotMotionAxisMapping {
+    /**
+     * 位移机构ID
+     */
+    "controllerId": string;
+
+    /**
+     * 轴名（X/Y/Z/U）
+     */
+    "axis": AxisName;
+
+    /** Creates a new PitotMotionAxisMapping instance. */
+    constructor($$source: Partial<PitotMotionAxisMapping> = {}) {
+        if (!("controllerId" in $$source)) {
+            this["controllerId"] = "";
+        }
+        if (!("axis" in $$source)) {
+            this["axis"] = AxisName.$zero;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new PitotMotionAxisMapping instance from a string or object.
+     */
+    static createFrom($$source: any = {}): PitotMotionAxisMapping {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new PitotMotionAxisMapping($$parsedSource as Partial<PitotMotionAxisMapping>);
+    }
+}
+
+/**
+ * PitotProbeChannelConfig 皮托管通道配置（每通道独立选采集设备）
+ */
+export class PitotProbeChannelConfig {
+    "name": string;
+    "role": PitotChannelRole;
+    "deviceId": string;
+    "channel": number;
+    "enabled": boolean;
+
+    /** Creates a new PitotProbeChannelConfig instance. */
+    constructor($$source: Partial<PitotProbeChannelConfig> = {}) {
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+        if (!("role" in $$source)) {
+            this["role"] = PitotChannelRole.$zero;
+        }
+        if (!("deviceId" in $$source)) {
+            this["deviceId"] = "";
+        }
+        if (!("channel" in $$source)) {
+            this["channel"] = 0;
+        }
+        if (!("enabled" in $$source)) {
+            this["enabled"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new PitotProbeChannelConfig instance from a string or object.
+     */
+    static createFrom($$source: any = {}): PitotProbeChannelConfig {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new PitotProbeChannelConfig($$parsedSource as Partial<PitotProbeChannelConfig>);
+    }
+}
+
+/**
+ * PitotProbeConfig 单根皮托管配置
+ */
+export class PitotProbeConfig {
+    /**
+     * probe1..probeN (N≤MaxPitotProbes，前端动态增删，复用最小未用序号)
+     */
+    "probeId": string;
+
+    /**
+     * 是否启用（配几根跑几根）
+     */
+    "enabled": boolean;
+
+    /**
+     * Pt/Ps 各自数据源
+     */
+    "probeChannels": PitotProbeChannelConfig[];
+
+    /**
+     * X 方向：位移机构 + 轴号
+     */
+    "motionX": PitotMotionAxisMapping;
+
+    /**
+     * Y 方向：位移机构 + 轴号
+     */
+    "motionY": PitotMotionAxisMapping;
+
+    /**
+     * 大气压 P∞：设备读取或手动写入
+     */
+    "pAtmSource": PitotAtmSource;
+
+    /**
+     * 气流温度 T∞：设备读取或手动写入
+     */
+    "tAtmSource": PitotAtmSource;
+
+    /** Creates a new PitotProbeConfig instance. */
+    constructor($$source: Partial<PitotProbeConfig> = {}) {
+        if (!("probeId" in $$source)) {
+            this["probeId"] = "";
+        }
+        if (!("enabled" in $$source)) {
+            this["enabled"] = false;
+        }
+        if (!("probeChannels" in $$source)) {
+            this["probeChannels"] = [];
+        }
+        if (!("motionX" in $$source)) {
+            this["motionX"] = (new PitotMotionAxisMapping());
+        }
+        if (!("motionY" in $$source)) {
+            this["motionY"] = (new PitotMotionAxisMapping());
+        }
+        if (!("pAtmSource" in $$source)) {
+            this["pAtmSource"] = (new PitotAtmSource());
+        }
+        if (!("tAtmSource" in $$source)) {
+            this["tAtmSource"] = (new PitotAtmSource());
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new PitotProbeConfig instance from a string or object.
+     */
+    static createFrom($$source: any = {}): PitotProbeConfig {
+        const $$createField2_0 = $$createType43;
+        const $$createField3_0 = $$createType44;
+        const $$createField4_0 = $$createType44;
+        const $$createField5_0 = $$createType45;
+        const $$createField6_0 = $$createType45;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("probeChannels" in $$parsedSource) {
+            $$parsedSource["probeChannels"] = $$createField2_0($$parsedSource["probeChannels"]);
+        }
+        if ("motionX" in $$parsedSource) {
+            $$parsedSource["motionX"] = $$createField3_0($$parsedSource["motionX"]);
+        }
+        if ("motionY" in $$parsedSource) {
+            $$parsedSource["motionY"] = $$createField4_0($$parsedSource["motionY"]);
+        }
+        if ("pAtmSource" in $$parsedSource) {
+            $$parsedSource["pAtmSource"] = $$createField5_0($$parsedSource["pAtmSource"]);
+        }
+        if ("tAtmSource" in $$parsedSource) {
+            $$parsedSource["tAtmSource"] = $$createField6_0($$parsedSource["tAtmSource"]);
+        }
+        return new PitotProbeConfig($$parsedSource as Partial<PitotProbeConfig>);
+    }
+}
+
+/**
+ * PitotProbeStatus 单根皮托管实时状态
+ */
+export class PitotProbeStatus {
+    "probeId": string;
+
+    /**
+     * moving/waiting/acquiring/completed
+     */
+    "phase": string;
+    "currentX": number;
+    "currentY": number;
+    "rawData"?: PitotRawData | null;
+    "interpResult"?: PitotInterpolationResult | null;
+
+    /** Creates a new PitotProbeStatus instance. */
+    constructor($$source: Partial<PitotProbeStatus> = {}) {
+        if (!("probeId" in $$source)) {
+            this["probeId"] = "";
+        }
+        if (!("phase" in $$source)) {
+            this["phase"] = "";
+        }
+        if (!("currentX" in $$source)) {
+            this["currentX"] = 0;
+        }
+        if (!("currentY" in $$source)) {
+            this["currentY"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new PitotProbeStatus instance from a string or object.
+     */
+    static createFrom($$source: any = {}): PitotProbeStatus {
+        const $$createField4_0 = $$createType47;
+        const $$createField5_0 = $$createType49;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("rawData" in $$parsedSource) {
+            $$parsedSource["rawData"] = $$createField4_0($$parsedSource["rawData"]);
+        }
+        if ("interpResult" in $$parsedSource) {
+            $$parsedSource["interpResult"] = $$createField5_0($$parsedSource["interpResult"]);
+        }
+        return new PitotProbeStatus($$parsedSource as Partial<PitotProbeStatus>);
+    }
+}
+
+/**
+ * PitotRawData 皮托管原始数据
+ * 压力通道为表压（Pa，相对当地大气压），PAtm 为绝对大气压（Pa），TAtm 为气流静温（℃）
+ */
+export class PitotRawData {
+    /**
+     * 总压（表压 Pa）
+     */
+    "pt": number;
+
+    /**
+     * 静压（表压 Pa）
+     */
+    "ps": number;
+
+    /**
+     * 大气压（绝对压力 Pa）
+     */
+    "pAtm": number;
+
+    /**
+     * 气流静温（℃）
+     */
+    "tAtm": number;
+
+    /** Creates a new PitotRawData instance. */
+    constructor($$source: Partial<PitotRawData> = {}) {
+        if (!("pt" in $$source)) {
+            this["pt"] = 0;
+        }
+        if (!("ps" in $$source)) {
+            this["ps"] = 0;
+        }
+        if (!("pAtm" in $$source)) {
+            this["pAtm"] = 0;
+        }
+        if (!("tAtm" in $$source)) {
+            this["tAtm"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new PitotRawData instance from a string or object.
+     */
+    static createFrom($$source: any = {}): PitotRawData {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new PitotRawData($$parsedSource as Partial<PitotRawData>);
+    }
+}
+
+/**
+ * PitotTraversalConfig 皮托管移位测试配置（全局配置，含 1-MaxPitotProbes 根探针）
+ * 采样节奏由设备推帧驱动（无采样间隔配置）：采集设备每发来一帧新数据即采样一次
+ */
+export class PitotTraversalConfig {
+    "name": string;
+
+    /**
+     * 布点（复用三孔 TraversalLayout）
+     */
+    "layout": TraversalLayout;
+
+    /**
+     * 驻留时间（所有探针共用）
+     */
+    "dwellTimeMs": number;
+
+    /**
+     * 采样次数（所有探针共用）
+     */
+    "samplesPerPoint": number;
+
+    /**
+     * 运动等待超时（所有探针共用）
+     */
+    "motionTimeoutMs": number;
+
+    /**
+     * 数据保存模式：空/"average" 为默认（3σ 滤波平均后每点位一个数据点）；
+     * "raw" 时保存每个原始采样帧及其解析结果（每个点位多个数据点）
+     */
+    "dataMode"?: string;
+
+    /**
+     * 共用轴位：true 时所有启用探针统一使用 SharedMotionX/Y（多探针装在同一位移机构场景），
+     * 各探针独立 MotionX/MotionY 被忽略（配置保留，切回独立模式时仍可用）
+     */
+    "sharedMotion": boolean;
+    "sharedMotionX": PitotMotionAxisMapping;
+    "sharedMotionY": PitotMotionAxisMapping;
+
+    /**
+     * 1-8 根探针（配几根跑几根）
+     */
+    "probes": PitotProbeConfig[];
+    "savePath": string;
+    "saveFileName": string;
+
+    /** Creates a new PitotTraversalConfig instance. */
+    constructor($$source: Partial<PitotTraversalConfig> = {}) {
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+        if (!("layout" in $$source)) {
+            this["layout"] = (new TraversalLayout());
+        }
+        if (!("dwellTimeMs" in $$source)) {
+            this["dwellTimeMs"] = 0;
+        }
+        if (!("samplesPerPoint" in $$source)) {
+            this["samplesPerPoint"] = 0;
+        }
+        if (!("motionTimeoutMs" in $$source)) {
+            this["motionTimeoutMs"] = 0;
+        }
+        if (!("sharedMotion" in $$source)) {
+            this["sharedMotion"] = false;
+        }
+        if (!("sharedMotionX" in $$source)) {
+            this["sharedMotionX"] = (new PitotMotionAxisMapping());
+        }
+        if (!("sharedMotionY" in $$source)) {
+            this["sharedMotionY"] = (new PitotMotionAxisMapping());
+        }
+        if (!("probes" in $$source)) {
+            this["probes"] = [];
+        }
+        if (!("savePath" in $$source)) {
+            this["savePath"] = "";
+        }
+        if (!("saveFileName" in $$source)) {
+            this["saveFileName"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new PitotTraversalConfig instance from a string or object.
+     */
+    static createFrom($$source: any = {}): PitotTraversalConfig {
+        const $$createField1_0 = $$createType29;
+        const $$createField7_0 = $$createType44;
+        const $$createField8_0 = $$createType44;
+        const $$createField9_0 = $$createType51;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("layout" in $$parsedSource) {
+            $$parsedSource["layout"] = $$createField1_0($$parsedSource["layout"]);
+        }
+        if ("sharedMotionX" in $$parsedSource) {
+            $$parsedSource["sharedMotionX"] = $$createField7_0($$parsedSource["sharedMotionX"]);
+        }
+        if ("sharedMotionY" in $$parsedSource) {
+            $$parsedSource["sharedMotionY"] = $$createField8_0($$parsedSource["sharedMotionY"]);
+        }
+        if ("probes" in $$parsedSource) {
+            $$parsedSource["probes"] = $$createField9_0($$parsedSource["probes"]);
+        }
+        return new PitotTraversalConfig($$parsedSource as Partial<PitotTraversalConfig>);
+    }
+}
+
+/**
+ * PitotTraversalTaskStatus 皮托管测试任务状态
+ */
+export class PitotTraversalTaskStatus {
+    "taskId": string;
+    "status": TraversalTestStatus;
+    "totalPoints": number;
+    "completedPoints": number;
+    "progress": number;
+    "currentPoint"?: TraversalPoint | null;
+    "probeStatuses": PitotProbeStatus[];
+    "lastError"?: string;
+    "timing"?: PitotTraversalTiming | null;
+
+    /** Creates a new PitotTraversalTaskStatus instance. */
+    constructor($$source: Partial<PitotTraversalTaskStatus> = {}) {
+        if (!("taskId" in $$source)) {
+            this["taskId"] = "";
+        }
+        if (!("status" in $$source)) {
+            this["status"] = TraversalTestStatus.$zero;
+        }
+        if (!("totalPoints" in $$source)) {
+            this["totalPoints"] = 0;
+        }
+        if (!("completedPoints" in $$source)) {
+            this["completedPoints"] = 0;
+        }
+        if (!("progress" in $$source)) {
+            this["progress"] = 0;
+        }
+        if (!("probeStatuses" in $$source)) {
+            this["probeStatuses"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new PitotTraversalTaskStatus instance from a string or object.
+     */
+    static createFrom($$source: any = {}): PitotTraversalTaskStatus {
+        const $$createField5_0 = $$createType33;
+        const $$createField6_0 = $$createType53;
+        const $$createField8_0 = $$createType55;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("currentPoint" in $$parsedSource) {
+            $$parsedSource["currentPoint"] = $$createField5_0($$parsedSource["currentPoint"]);
+        }
+        if ("probeStatuses" in $$parsedSource) {
+            $$parsedSource["probeStatuses"] = $$createField6_0($$parsedSource["probeStatuses"]);
+        }
+        if ("timing" in $$parsedSource) {
+            $$parsedSource["timing"] = $$createField8_0($$parsedSource["timing"]);
+        }
+        return new PitotTraversalTaskStatus($$parsedSource as Partial<PitotTraversalTaskStatus>);
+    }
+}
+
+/**
+ * PitotTraversalTiming 皮托管移位测试耗时统计（预估 vs 实际）
+ * 
+ * 预估口径（理论值，启动前即可算出）：
+ * 
+ * 	移动 = 点位间距离 / 轴配置最大速度（同相位多轴并行取最大；扇面 θ 相与 R 相串行相加）
+ * 	驻留 = 配置驻留时间
+ * 	采样 = 采样次数 × 最慢采集设备出帧周期（采样频率 = 1000/PeriodMs）
+ * 
+ * 实际口径：移动/驻留/采样三段分别实测（暂停时长不计入），
+ * 总耗时为测试开始至今扣除暂停时间。
+ */
+export class PitotTraversalTiming {
+    /**
+     * ===== 预估（全点位合计） =====
+     */
+    "estimatedTotalMs": number;
+    "estMoveTotalMs": number;
+    "estDwellTotalMs": number;
+    "estSampleTotalMs": number;
+
+    /**
+     * ===== 预估（单点位，界面展示"每点：移动+驻留+采样"） =====
+     */
+    "estMoveMsPerPoint": number;
+    "estDwellMsPerPoint": number;
+    "estSampleMsPerPoint": number;
+    "sampleHz": number;
+
+    /**
+     * ===== 实际（累计） =====
+     */
+    "actualElapsedMs": number;
+    "actualMoveMs": number;
+    "actualDwellMs": number;
+    "actualSampleMs": number;
+    "actualPoints": number;
+
+    /** Creates a new PitotTraversalTiming instance. */
+    constructor($$source: Partial<PitotTraversalTiming> = {}) {
+        if (!("estimatedTotalMs" in $$source)) {
+            this["estimatedTotalMs"] = 0;
+        }
+        if (!("estMoveTotalMs" in $$source)) {
+            this["estMoveTotalMs"] = 0;
+        }
+        if (!("estDwellTotalMs" in $$source)) {
+            this["estDwellTotalMs"] = 0;
+        }
+        if (!("estSampleTotalMs" in $$source)) {
+            this["estSampleTotalMs"] = 0;
+        }
+        if (!("estMoveMsPerPoint" in $$source)) {
+            this["estMoveMsPerPoint"] = 0;
+        }
+        if (!("estDwellMsPerPoint" in $$source)) {
+            this["estDwellMsPerPoint"] = 0;
+        }
+        if (!("estSampleMsPerPoint" in $$source)) {
+            this["estSampleMsPerPoint"] = 0;
+        }
+        if (!("sampleHz" in $$source)) {
+            this["sampleHz"] = 0;
+        }
+        if (!("actualElapsedMs" in $$source)) {
+            this["actualElapsedMs"] = 0;
+        }
+        if (!("actualMoveMs" in $$source)) {
+            this["actualMoveMs"] = 0;
+        }
+        if (!("actualDwellMs" in $$source)) {
+            this["actualDwellMs"] = 0;
+        }
+        if (!("actualSampleMs" in $$source)) {
+            this["actualSampleMs"] = 0;
+        }
+        if (!("actualPoints" in $$source)) {
+            this["actualPoints"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new PitotTraversalTiming instance from a string or object.
+     */
+    static createFrom($$source: any = {}): PitotTraversalTiming {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new PitotTraversalTiming($$parsedSource as Partial<PitotTraversalTiming>);
+    }
+}
+
+/**
  * ProbeChannelConfig 探针通道配置
  */
 export class ProbeChannelConfig {
@@ -2899,10 +3651,10 @@ export class ThreeHoleTraversalConfig {
      */
     static createFrom($$source: any = {}): ThreeHoleTraversalConfig {
         const $$createField3_0 = $$createType29;
-        const $$createField4_0 = $$createType43;
-        const $$createField5_0 = $$createType44;
-        const $$createField6_0 = $$createType44;
-        const $$createField7_0 = $$createType46;
+        const $$createField4_0 = $$createType57;
+        const $$createField5_0 = $$createType58;
+        const $$createField6_0 = $$createType58;
+        const $$createField7_0 = $$createType60;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("layout" in $$parsedSource) {
             $$parsedSource["layout"] = $$createField3_0($$parsedSource["layout"]);
@@ -2966,8 +3718,8 @@ export class ThreeHoleTraversalDataPoint {
      * Creates a new ThreeHoleTraversalDataPoint instance from a string or object.
      */
     static createFrom($$source: any = {}): ThreeHoleTraversalDataPoint {
-        const $$createField3_0 = $$createType47;
-        const $$createField4_0 = $$createType48;
+        const $$createField3_0 = $$createType61;
+        const $$createField4_0 = $$createType62;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("rawData" in $$parsedSource) {
             $$parsedSource["rawData"] = $$createField3_0($$parsedSource["rawData"]);
@@ -3021,7 +3773,7 @@ export class ThreeHoleTraversalTaskStatus {
      */
     static createFrom($$source: any = {}): ThreeHoleTraversalTaskStatus {
         const $$createField5_0 = $$createType33;
-        const $$createField6_0 = $$createType50;
+        const $$createField6_0 = $$createType64;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("currentPoint" in $$parsedSource) {
             $$parsedSource["currentPoint"] = $$createField5_0($$parsedSource["currentPoint"]);
@@ -3056,10 +3808,10 @@ export class TraversalLayout {
      * Creates a new TraversalLayout instance from a string or object.
      */
     static createFrom($$source: any = {}): TraversalLayout {
-        const $$createField1_0 = $$createType52;
-        const $$createField2_0 = $$createType54;
-        const $$createField3_0 = $$createType56;
-        const $$createField4_0 = $$createType57;
+        const $$createField1_0 = $$createType66;
+        const $$createField2_0 = $$createType68;
+        const $$createField3_0 = $$createType70;
+        const $$createField4_0 = $$createType71;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("line" in $$parsedSource) {
             $$parsedSource["line"] = $$createField1_0($$parsedSource["line"]);
@@ -3269,19 +4021,33 @@ const $$createType38 = AxisConfig.createFrom;
 const $$createType39 = $Create.Array($$createType38);
 const $$createType40 = AxisStatus.createFrom;
 const $$createType41 = $Create.Array($$createType40);
-const $$createType42 = ThreeHoleProbeChannelConfig.createFrom;
+const $$createType42 = PitotProbeChannelConfig.createFrom;
 const $$createType43 = $Create.Array($$createType42);
-const $$createType44 = MotionAxisMapping.createFrom;
-const $$createType45 = ThreeHoleCalibFileInfo.createFrom;
-const $$createType46 = $Create.Array($$createType45);
-const $$createType47 = ThreeHoleRawData.createFrom;
-const $$createType48 = ThreeHoleInterpolationResult.createFrom;
-const $$createType49 = ThreeHoleTraversalDataPoint.createFrom;
-const $$createType50 = $Create.Array($$createType49);
-const $$createType51 = LineLayout.createFrom;
-const $$createType52 = $Create.Nullable($$createType51);
-const $$createType53 = RectangleLayout.createFrom;
-const $$createType54 = $Create.Nullable($$createType53);
-const $$createType55 = FanLayout.createFrom;
-const $$createType56 = $Create.Nullable($$createType55);
-const $$createType57 = $Create.Array($$createType32);
+const $$createType44 = PitotMotionAxisMapping.createFrom;
+const $$createType45 = PitotAtmSource.createFrom;
+const $$createType46 = PitotRawData.createFrom;
+const $$createType47 = $Create.Nullable($$createType46);
+const $$createType48 = PitotInterpolationResult.createFrom;
+const $$createType49 = $Create.Nullable($$createType48);
+const $$createType50 = PitotProbeConfig.createFrom;
+const $$createType51 = $Create.Array($$createType50);
+const $$createType52 = PitotProbeStatus.createFrom;
+const $$createType53 = $Create.Array($$createType52);
+const $$createType54 = PitotTraversalTiming.createFrom;
+const $$createType55 = $Create.Nullable($$createType54);
+const $$createType56 = ThreeHoleProbeChannelConfig.createFrom;
+const $$createType57 = $Create.Array($$createType56);
+const $$createType58 = MotionAxisMapping.createFrom;
+const $$createType59 = ThreeHoleCalibFileInfo.createFrom;
+const $$createType60 = $Create.Array($$createType59);
+const $$createType61 = ThreeHoleRawData.createFrom;
+const $$createType62 = ThreeHoleInterpolationResult.createFrom;
+const $$createType63 = ThreeHoleTraversalDataPoint.createFrom;
+const $$createType64 = $Create.Array($$createType63);
+const $$createType65 = LineLayout.createFrom;
+const $$createType66 = $Create.Nullable($$createType65);
+const $$createType67 = RectangleLayout.createFrom;
+const $$createType68 = $Create.Nullable($$createType67);
+const $$createType69 = FanLayout.createFrom;
+const $$createType70 = $Create.Nullable($$createType69);
+const $$createType71 = $Create.Array($$createType32);

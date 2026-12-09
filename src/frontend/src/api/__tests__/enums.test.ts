@@ -9,6 +9,8 @@ import {
   ThreeHoleChannelRoleLabels,
   FiveHoleChannelRole,
   FiveHoleChannelRoleLabels,
+  PitotChannelRole,
+  PitotChannelRoleLabels,
   TraversalPattern,
   TraversalPatternLabels,
   AxisName,
@@ -118,6 +120,20 @@ describe('enums', () => {
     it('Labels 应覆盖所有角色', () => {
       for (const val of Object.values(FiveHoleChannelRole)) {
         expect(FiveHoleChannelRoleLabels[val]).toBeTruthy()
+      }
+    })
+  })
+
+  describe('PitotChannelRole', () => {
+    it('应有 2 个角色（Pt/Ps）', () => {
+      expect(Object.keys(PitotChannelRole)).toHaveLength(2)
+      expect(PitotChannelRole.PT).toBe('pitot.pt')
+      expect(PitotChannelRole.PS).toBe('pitot.ps')
+    })
+
+    it('Labels 应覆盖所有角色', () => {
+      for (const val of Object.values(PitotChannelRole)) {
+        expect(PitotChannelRoleLabels[val]).toBeTruthy()
       }
     })
   })

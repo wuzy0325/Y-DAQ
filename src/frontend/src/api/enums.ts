@@ -119,6 +119,20 @@ export const FiveHoleChannelRoleLabels: Record<FiveHoleChannelRoleValue, string>
   [FiveHoleChannelRole.T_ATM]: '气流温度',
 }
 
+// 皮托管通道角色（与后端 PitotChannelRole 枚举对齐）
+export const PitotChannelRole = {
+  PT: 'pitot.pt',
+  PS: 'pitot.ps',
+} as const
+
+export type PitotChannelRoleValue = typeof PitotChannelRole[keyof typeof PitotChannelRole]
+
+// 皮托管通道角色中文标签
+export const PitotChannelRoleLabels: Record<PitotChannelRoleValue, string> = {
+  [PitotChannelRole.PT]: '总压 Pt（全压孔）',
+  [PitotChannelRole.PS]: '静压 Ps（静压孔）',
+}
+
 // 布点模式
 export const TraversalPattern = {
   LINE: 'line',

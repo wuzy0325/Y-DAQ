@@ -41,6 +41,14 @@
           <span class="nav-icon">🔬</span>
           <span class="nav-label">五孔插值移位测试</span>
         </router-link>
+        <router-link
+          to="/pitot-test"
+          class="nav-item"
+          :class="{ active: $route.path === '/pitot-test' }"
+        >
+          <span class="nav-icon">🧭</span>
+          <span class="nav-label">皮托管移位测试</span>
+        </router-link>
       </nav>
       <div class="topbar-right">
         <span class="status-dot" :class="deviceConnected ? 'connected' : 'disconnected'" />

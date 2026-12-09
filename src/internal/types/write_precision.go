@@ -27,6 +27,14 @@ const (
 	WritePrecVelocity = 2 // 速度 V（界面 2 位）
 )
 
+// 皮托管解析列落盘小数位（与界面显示一致）
+const (
+	WritePrecPitotQ       = 3 // 动压 q（界面 3 位）
+	WritePrecPitotDensity = 4 // 密度 ρ（界面 4 位）
+	WritePrecPitotTemp    = 2 // 静温 Ts（界面 2 位）
+	WritePrecPitotSound   = 2 // 声速 c（界面 2 位）
+)
+
 // 界面未显示的列：保持历史精度
 const (
 	WritePrecCAS     = 4 // 校正空速 CAS

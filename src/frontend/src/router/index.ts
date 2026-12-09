@@ -37,6 +37,11 @@ const routes = [
         component: () => import('../views/FiveHoleTestView.vue')
       },
       {
+        path: 'pitot-test',
+        name: 'pitot-test',
+        component: () => import('../views/PitotTestView.vue')
+      },
+      {
         path: 'settings',
         name: 'settings',
         component: () => import('../views/SettingsView.vue')

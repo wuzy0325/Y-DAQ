@@ -7,7 +7,7 @@
 
 ## 一、核心设计原则
 
-本项目是 Wails v3 桌面应用（Go 1.23 后端 + Vue 3 / TypeScript 前端），用于多采集设备数据采集、显示、保存，以及结合运动控制器进行三孔 / 五孔探针移位布点插值测试。所有原则围绕五个质量目标：
+本项目是 Wails v3 桌面应用（Go 1.23 后端 + Vue 3 / TypeScript 前端），用于多采集设备数据采集、显示、保存，以及结合运动控制器进行三孔 / 五孔探针移位布点插值测试、皮托管移位测试。所有原则围绕五个质量目标：
 
 | 质量目标 | 含义 | 主要约束 |
 |---------|------|---------|
@@ -22,7 +22,7 @@
 每个模块、结构体、函数只做一件事，只有一个变更理由。
 
 **Go 后端**：
-- 每个 `internal/` 子包对应一个业务领域（`types` / `driver` / `manager` / `calibration` / `three_hole` / `five_hole` / `storage` / `scanner` / `logger`）
+- 每个 `internal/` 子包对应一个业务领域（`types` / `driver` / `manager` / `calibration` / `three_hole` / `five_hole` / `pitot` / `storage` / `scanner` / `logger`）
 - 每个 struct 只承担一个角色：
   - `Core` —— 依赖注入汇聚点，不写业务逻辑
   - `*Service`（Wails 绑定层）—— 参数校验 + 调用业务服务 + 返回结果
@@ -45,7 +45,7 @@
 
 高内聚、低耦合。模块间通过窄接口通信，不暴露内部细节。
 
-- Go 包间依赖方向：`types → driver → manager → calibration/three_hole/five_hole/storage`，**禁止循环依赖**
+- Go 包间依赖方向：`types → driver → manager → calibration/three_hole/five_hole/pitot/storage`，**禁止循环依赖**
 - 跨包调用只通过接口，不直接依赖具体实现
 - `internal/app/core.go` 是唯一的依赖注入汇聚点，所有跨层回调在此连接
 - 前端组件分层：`views → components`（单向），`stores` 被两者引用，`components` 不引用 `views`
@@ -104,7 +104,7 @@ type FiveHoleTraversalService struct {
 ├── .gitignore / .golangci.yml / .mcp.json / .gitnexus-rules.json / .impeccable.md
 │
 ├── src/                      # ★ 源码归拢目录（Wails v3 工程根 / Go 模块根）
-│   ├── main.go               # Wails v3 入口：NewCore + 9 个 Service 注册 + application.New()
+│   ├── main.go               # Wails v3 入口：NewCore + 10 个 Service 注册 + application.New()
 │   ├── go.mod / go.sum       # Go 模块依赖（module 名 yx-daq）
 │   ├── wails.json            # Wails v3 项目配置
 │   ├── Taskfile.yml          # Wails v3 构建任务（build/dev/run，BIN_DIR="../bin"）
@@ -146,6 +146,7 @@ src/internal/
 │   ├── service_motion.go     # MotionService → 运动控制绑定
 │   ├── service_three_hole.go # ThreeHoleService → 三孔测试绑定
 │   ├── service_five_hole.go  # FiveHoleService → 五孔测试绑定
+│   ├── service_pitot.go      # PitotService → 皮托管测试绑定
 │   ├── service_calibration.go# CalibrationService → 五孔校准绑定
 │   ├── service_data.go       # DataService → 录制/回放绑定
 │   ├── service_config.go     # ConfigService → 配置/路径绑定
@@ -160,6 +161,11 @@ src/internal/
 │   ├── logging.go
 │   ├── three_hole_traversal.go
 │   ├── five_hole_traversal.go
+│   ├── five_hole_events.go
+│   ├── five_hole_probe.go
+│   ├── pitot_traversal.go
+│   ├── pitot_probe.go
+│   ├── pitot_events.go
 │   └── constants.go
 │
 ├── driver/                   # 硬件驱动（采集设备 + 运动控制器）
@@ -201,7 +207,7 @@ src/internal/
 │   ├── csv_writer.go         # CSV 导出
 │   └── types_local.go        # 包内私有类型
 │
-├── five_hole/                # 五孔探针移位测试业务（1-3 探针，结构与 three_hole 平行）
+├── five_hole/                # 五孔探针移位测试业务（1-8 探针，结构与 three_hole 平行）
 │   ├── service.go            # 测试服务（编排者，支持多探针）
 │   ├── test_manager.go       # 测试生命周期管理
 │   ├── data_processor.go     # 数据处理（按设备分组并行读取 + timestamp 去重）
@@ -211,6 +217,19 @@ src/internal/
 │   ├── realtime_recorder.go  # 实时数据记录
 │   ├── event_handler.go      # 事件发布
 │   ├── csv_writer.go         # CSV 导出（每探针独立文件，含 β 列）
+│   └── types_local.go        # 包内私有类型
+│
+├── pitot/                    # 皮托管移位测试业务（1-8 探针，结构与 five_hole 平行）
+│   ├── service.go            # 测试服务（编排者，支持多探针）
+│   ├── monitor.go            # 实时监控/实时录制
+│   ├── calculator.go         # 皮托管流速解析（不可压缩/可压缩等熵公式）
+│   ├── test_manager.go       # 测试生命周期管理
+│   ├── data_processor.go     # 数据处理（Pt/Ps 通道 + P∞/T∞ 数据源）
+│   ├── point_generator.go    # 共享布点生成
+│   ├── motion_coordinator.go # 多探针运动协调
+│   ├── realtime_recorder.go  # 实时数据记录
+│   ├── event_handler.go      # 事件发布
+│   ├── csv_writer.go         # CSV 导出（每探针独立文件）
 │   └── types_local.go        # 包内私有类型
 │
 └── logger/                   # 结构化日志（log/slog）
@@ -224,6 +243,7 @@ src/internal/
 - `types/` 是唯一无内部依赖的包
 - `manager` 包定义接口（`DeviceDriver`, `MotionController`），`driver` 包实现它们
 - `three_hole/` 和 `five_hole/` 结构平行，文件一一对应；`five_hole/` 多出 `motion_coordinator.go`（多探针协调）
+- `pitot/` 与 `five_hole/` 结构平行，但无校准文件/插值网格，`calculator.go` 直接按皮托管公式解析流速
 - 业务服务内部采用**编排者 + 单一职责协作者**模式：`Service` 持有 `TestManager` / `DataProcessor` / `RealtimeRecorder` / `MotionCoordinator` / `EventHandler` 等指针，自身只做编排，不实现具体算法
 - `internal/app/core.go` 是依赖注入汇聚点，`manager/` 不直接依赖 `calibration/` / `three_hole/` / `five_hole/`（通过 `core.go` 回调注入）
 
@@ -242,6 +262,8 @@ types ← three_hole  ← manager
       │
 types ← five_hole   ← manager
       │
+types ← pitot       ← manager
+      │
 internal/app/ → 所有 internal 包（依赖注入 + 服务注册）
 ```
 
@@ -254,7 +276,7 @@ internal/app/ → 所有 internal 包（依赖注入 + 服务注册）
 |----|---------|---------|
 | `types/` 单文件 | 300 行 | 按领域拆文件 |
 | `driver/` 单文件 | 500 行 | 按协议版本/功能拆 |
-| `three_hole/service.go` / `five_hole/service.go` | 800 行 | 拆为 `controller.go` / `planner.go` |
+| `three_hole/service.go` / `five_hole/service.go` / `pitot/service.go` | 800 行 | 拆为 `controller.go` / `planner.go` |
 | 其他 service | 500 行 | 拆辅助逻辑到子文件 |
 | `internal/app/service_*.go` | 500 行 | 拆为子文件 |
 
@@ -279,9 +301,11 @@ src/frontend/
 │   │   ├── calibration.ts         # 五孔校准 store
 │   │   ├── threeHoleTest.ts       # 三孔测试 store
 │   │   ├── fiveHoleTest.ts        # 五孔测试 store
+│   │   ├── pitotTest.ts           # 皮托管测试 store
 │   │   ├── motion/                # store 内部辅助（types/helpers）
 │   │   ├── threeHoleTest/types.ts
-│   │   └── fiveHoleTest/types.ts
+│   │   ├── fiveHoleTest/types.ts
+│   │   └── pitotTest/types.ts
 │   │
 │   ├── views/                    # 页面级组件（对应路由）
 │   │   ├── DashboardView.vue
@@ -289,6 +313,7 @@ src/frontend/
 │   │   ├── MotionView.vue
 │   │   ├── ThreeHoleTestView.vue
 │   │   ├── FiveHoleTestView.vue
+│   │   ├── PitotTestView.vue
 │   │   ├── CalibrationView.vue    # 路由存在，当前在侧边栏隐藏
 │   │   ├── SettingsView.vue
 │   │   └── (DataView 隐藏)
@@ -373,6 +398,7 @@ api/            → 纯定义，无运行时依赖
 运动:      motion:status-updated
 三孔:      three-hole:progress / three-hole:realtime / three-hole:complete / three-hole:error
 五孔:      five-hole:progress / five-hole:realtime / five-hole:complete / five-hole:error
+皮托管:    pitot:progress / pitot:realtime / pitot:complete / pitot:error
 五孔校准:  calibration:* （沿用现有）
 ```
 

@@ -14,6 +14,7 @@ import (
 	"yx-daq/internal/five_hole"
 	"yx-daq/internal/logger"
 	"yx-daq/internal/manager"
+	"yx-daq/internal/pitot"
 	"yx-daq/internal/scanner"
 	"yx-daq/internal/storage"
 	"yx-daq/internal/three_hole"
@@ -30,7 +31,8 @@ type Core struct {
 	AcquisitionHub    *manager.AcquisitionHub
 	CalibService      *calibration.CalibrationService
 	ThreeHoleServices map[string]*three_hole.ThreeHoleTraversalService // probe1, probe2
-	FiveHoleService   *five_hole.FiveHoleTraversalService              // 五孔单实例管理 1-3 探针
+	FiveHoleService   *five_hole.FiveHoleTraversalService              // 五孔单实例管理 1-8 探针
+	PitotService      *pitot.PitotTraversalService                     // 皮托管单实例管理 1-8 探针
 	ConfigManager     *storage.ConfigManager
 	DataStorage       *storage.DataStorageService
 	PdfReport         *storage.PdfReportService
@@ -39,9 +41,12 @@ type Core struct {
 	publishCancel     context.CancelFunc
 	// fiveHoleArrivalCancel 五孔"设备新帧到达"通知的退订函数（Shutdown 时调用）
 	fiveHoleArrivalCancel func()
+	// pitotArrivalCancel 皮托管"设备新帧到达"通知的退订函数（Shutdown 时调用）
+	pitotArrivalCancel func()
 
 	threeHoleMotionMu  sync.Mutex
 	fiveHoleMotionMu   sync.Mutex
+	pitotMotionMu      sync.Mutex
 	dataStorageErrMu   sync.Mutex
 	lastDataStorageErr string
 }
@@ -112,6 +117,7 @@ func (c *Core) Startup(app *application.App) {
 	c.initCalibration()
 	c.initThreeHole()
 	c.initFiveHole()
+	c.initPitot()
 
 	// 仅在快照非空、或由非空转为空的边界处推送，避免无设备采集时以 20Hz
 	// 反复推送空数组造成前端无谓的响应式刷新与 IPC 开销。
@@ -150,10 +156,18 @@ func (c *Core) Shutdown() {
 		c.FiveHoleService.Stop()
 		c.FiveHoleService.StopRealtimeMonitor()
 	}
+	if c.PitotService != nil {
+		c.PitotService.Stop()
+		c.PitotService.StopRealtimeMonitor()
+	}
 	// 退订"设备新帧到达"通知（移除 Hub 中的订阅通道；停止后不再需要唤醒采样循环）
 	if c.fiveHoleArrivalCancel != nil {
 		c.fiveHoleArrivalCancel()
 		c.fiveHoleArrivalCancel = nil
+	}
+	if c.pitotArrivalCancel != nil {
+		c.pitotArrivalCancel()
+		c.pitotArrivalCancel = nil
 	}
 	if c.DataStorage != nil {
 		c.DataStorage.StopRecording()
@@ -230,7 +244,20 @@ func (c *Core) deviceChannelPrecision(deviceID string, channel int) (int, bool) 
 	return p.Channels[channel].Precision, true
 }
 
-// initFiveHole 初始化五孔移位测试服务（单实例，管理 1-3 探针）
+// deviceChannelUnit 返回设备通道配置的物理单位（如 Pa/kPa/℃）。
+// 皮托管测试据此把采集值换算为公式所需的 Pa / ℃；设备/通道不存在时返回 ok=false。
+func (c *Core) deviceChannelUnit(deviceID string, channel int) (string, bool) {
+	if deviceID == "" || channel < 0 {
+		return "", false
+	}
+	p := c.DeviceManager.GetProfileByID(deviceID)
+	if p == nil || channel >= len(p.Channels) {
+		return "", false
+	}
+	return p.Channels[channel].Unit, true
+}
+
+// initFiveHole 初始化五孔移位测试服务（单实例，管理 1-8 探针）
 func (c *Core) initFiveHole() {
 	svc := five_hole.NewFiveHoleTraversalService(&FiveHoleEventPublisher{app: c.App})
 
@@ -362,6 +389,136 @@ func (c *Core) initFiveHole() {
 	})
 
 	c.FiveHoleService = svc
+}
+
+// ==================== Core 注入 ====================
+
+// initPitot 初始化皮托管移位测试服务（单实例，管理 1-8 探针）
+func (c *Core) initPitot() {
+	svc := pitot.NewPitotTraversalService(&PitotEventPublisher{app: c.App})
+
+	// 设备通道精度：CSV 保存/实时录制的小数位与界面显示一致
+	svc.SetChannelPrecisionGetter(c.deviceChannelPrecision)
+
+	// 设备通道单位：把压力统一换算为 Pa、温度统一换算为 ℃，再交给皮托管公式
+	svc.SetChannelUnitGetter(c.deviceChannelUnit)
+
+	// 多设备批量读取：按 DeviceID 从 AcquisitionHub 获取该设备最新帧，按通道索引取值
+	svc.SetMultiDeviceBatchGetter(func(deviceID string, channels []int) (map[int]float64, int64, error) {
+		if deviceID == "" {
+			return nil, 0, nil
+		}
+		snap, ok := c.AcquisitionHub.GetLatestData(deviceID)
+		if !ok {
+			return nil, 0, nil
+		}
+		if len(channels) == 0 {
+			return nil, int64(snap.FrameSeq), nil
+		}
+		result := make(map[int]float64, len(channels))
+		for _, wantCh := range channels {
+			for i, idx := range snap.ChannelIndices {
+				if idx == wantCh && i < len(snap.Channels) {
+					result[wantCh] = snap.Channels[i]
+					break
+				}
+			}
+		}
+		return result, int64(snap.FrameSeq), nil
+	})
+
+	// 设备新帧到达通知：采样循环等待"新帧"由 Hub 的信号驱动（而非轮询）
+	arrivalCh, cancelArrival := c.AcquisitionHub.Subscribe()
+	c.pitotArrivalCancel = cancelArrival
+	svc.SetDataArrivalSignal(arrivalCh)
+
+	// 每轴独立运动控制（每轴独立 ControllerID）
+	svc.SetProbeAxisMover(func(controllerID string, axis types.AxisName, position float64) error {
+		c.pitotMotionMu.Lock()
+		defer c.pitotMotionMu.Unlock()
+		if controllerID != "" && c.MotionManager.IsConnected(controllerID) {
+			return c.MotionManager.MoveTo(controllerID, axis, position)
+		}
+		return fmt.Errorf("位移机构 %s 未连接", controllerID)
+	})
+
+	svc.SetProbeAxisWaiter(func(controllerID string, axis types.AxisName, timeoutMs int) error {
+		c.pitotMotionMu.Lock()
+		defer c.pitotMotionMu.Unlock()
+		if controllerID != "" && c.MotionManager.IsConnected(controllerID) {
+			return c.MotionManager.WaitForMotionComplete(controllerID, axis, timeoutMs)
+		}
+		return fmt.Errorf("位移机构 %s 未连接", controllerID)
+	})
+
+	// 单轴当前位置获取：用于测试开始前保存初始位置、测试结束后回到初始位置
+	svc.SetProbeAxisPositionGetter(func(controllerID string, axis types.AxisName) (float64, error) {
+		if controllerID != "" && c.MotionManager.IsConnected(controllerID) {
+			return c.MotionManager.GetAxisPosition(controllerID, axis)
+		}
+		return 0, fmt.Errorf("位移机构 %s 未连接", controllerID)
+	})
+
+	// 单轴类型获取：扇面模式启动前校验 MotionX=线性轴、MotionY=旋转轴
+	svc.SetAxisKindGetter(func(controllerID string, axis types.AxisName) (types.AxisKind, bool) {
+		if controllerID == "" || axis == "" {
+			return "", false
+		}
+		for _, profile := range c.MotionManager.GetProfiles() {
+			if profile.ID != controllerID {
+				continue
+			}
+			for _, ax := range profile.Axes {
+				if ax.Name == axis {
+					return ax.Kind, true
+				}
+			}
+			return "", false
+		}
+		return "", false
+	})
+
+	// 位移机构名获取：数据点保存时把 ControllerID 转为用户可读的机构名
+	svc.SetControllerNameGetter(func(controllerID string) string {
+		for _, profile := range c.MotionManager.GetProfiles() {
+			if profile.ID == controllerID {
+				return profile.Name
+			}
+		}
+		return ""
+	})
+
+	// 单轴最大速度获取：耗时预估（移动耗时 = 点位间距离 / 轴最大速度）
+	svc.SetAxisSpeedGetter(func(controllerID string, axis types.AxisName) (float64, bool) {
+		if controllerID == "" || axis == "" {
+			return 0, false
+		}
+		for _, profile := range c.MotionManager.GetProfiles() {
+			if profile.ID != controllerID {
+				continue
+			}
+			for _, ax := range profile.Axes {
+				if ax.Name == axis {
+					return ax.MaxSpeed, ax.MaxSpeed > 0
+				}
+			}
+			return 0, false
+		}
+		return 0, false
+	})
+
+	// 采集设备出帧周期获取：耗时预估（采样耗时 = 采样次数 × 最慢设备出帧周期）
+	svc.SetDevicePeriodGetter(func(deviceID string) int {
+		if deviceID == "" {
+			return 0
+		}
+		if profile := c.DeviceManager.GetProfileByID(deviceID); profile != nil {
+			return profile.PeriodMs
+		}
+		return 0
+	})
+
+	c.PitotService = svc
 }
 
 // FiveHoleEventPublisher 五孔事件发布器
@@ -628,4 +785,25 @@ func (c *Core) EmergencyStopWithRetry(mcID string) {
 			slog.Error("急停重试仍失败", "mcID", mcID, "err", err2)
 		}
 	}
+}
+
+// PitotEventPublisher 皮托管事件发布器
+type PitotEventPublisher struct {
+	app *application.App
+}
+
+func (p *PitotEventPublisher) EmitProgress(event types.PitotTraversalProgressEvent) {
+	p.app.Event.Emit("pitot:progress", event)
+}
+
+func (p *PitotEventPublisher) EmitRealtime(event types.PitotTraversalRealtimeEvent) {
+	p.app.Event.Emit("pitot:realtime", event)
+}
+
+func (p *PitotEventPublisher) EmitComplete(event types.PitotTraversalCompleteEvent) {
+	p.app.Event.Emit("pitot:complete", event)
+}
+
+func (p *PitotEventPublisher) EmitError(event types.PitotTraversalErrorEvent) {
+	p.app.Event.Emit("pitot:error", event)
 }

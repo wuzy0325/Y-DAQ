@@ -59,6 +59,7 @@ func main() {
 			application.NewService(&app.MotionService{Core: core}),
 			application.NewService(&app.ThreeHoleService{Core: core}),
 			application.NewService(&app.FiveHoleService{Core: core}),
+			application.NewService(&app.PitotService{Core: core}),
 			application.NewService(&app.CalibrationService{Core: core}),
 			application.NewService(&app.DataService{Core: core}),
 			application.NewService(&app.ConfigService{Core: core}),

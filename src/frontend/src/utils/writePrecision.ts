@@ -9,9 +9,10 @@
 // （两侧规则必须同步修改）
 
 import type { FiveHoleAtmSource, FiveHoleProbeConfig } from '../stores/fiveHoleTest/types'
+import type { PitotProbeConfig } from '../stores/pitotTest/types'
 import type { ThreeHoleProbeChannelConfig } from '../stores/threeHoleTest/types'
-import { FiveHoleChannelRole, ThreeHoleChannelRole } from '../api/enums'
-import type { FiveHoleChannelRoleValue, ThreeHoleChannelRoleValue } from '../api/enums'
+import { FiveHoleChannelRole, PitotChannelRole, ThreeHoleChannelRole } from '../api/enums'
+import type { FiveHoleChannelRoleValue, PitotChannelRoleValue, ThreeHoleChannelRoleValue } from '../api/enums'
 
 /** 通道精度解析不到时的回退小数位（与后端 types.FallbackChannelPrecision 一致） */
 export const FALLBACK_CHANNEL_PRECISION = 3
@@ -33,6 +34,10 @@ export const WRITE_PRECISION = {
   density: 6,          // 密度 ρ（界面未显示，保持历史精度）
   vx: 4, vy: 4, vz: 4, // 三向速度分量（界面未显示，保持历史精度）
   position: 4,         // 点位坐标 X/Y（界面无对应数值列）
+  pitotQ: 3,           // 皮托管动压 q（界面 3 位）
+  pitotDensity: 4,     // 皮托管密度 ρ（界面 4 位）
+  pitotTemp: 2,        // 皮托管静温 Ts（界面 2 位）
+  pitotSound: 2,       // 皮托管声速 c（界面 2 位）
 } as const
 
 /** 设备通道精度查询所需的最小 profile 结构（DeviceProfile 的子集，便于测试注入） */
@@ -149,4 +154,44 @@ export function threeHoleRolePrecision(
   const ch = probeChannels.find(c => c.role === role)
   if (!ch) return FALLBACK_CHANNEL_PRECISION
   return channelPrecision(profiles, deviceId, ch.channel)
+}
+
+/** 皮托管原始采集列的落盘小数位（与后端 pitot.ProbePrecision 对应） */
+export interface PitotProbePrecision {
+  pt: number; ps: number
+  pAtm: number; tAtm: number
+}
+
+/** 皮托管：按单个探针的通道角色配置 + P∞/T∞ 数据源解析落盘小数位 */
+export function pitotProbePrecision(
+  profiles: readonly ChannelPrecisionProfile[],
+  probe: PitotProbeConfig | undefined,
+): PitotProbePrecision {
+  const prec: PitotProbePrecision = {
+    pt: FALLBACK_CHANNEL_PRECISION, ps: FALLBACK_CHANNEL_PRECISION,
+    pAtm: FALLBACK_CHANNEL_PRECISION, tAtm: FALLBACK_CHANNEL_PRECISION,
+  }
+  if (!probe) return prec
+  const byRole: Record<string, keyof PitotProbePrecision> = {
+    [PitotChannelRole.PT]: 'pt',
+    [PitotChannelRole.PS]: 'ps',
+  }
+  for (const ch of probe.probeChannels) {
+    const key = byRole[ch.role]
+    if (key) prec[key] = channelPrecision(profiles, ch.deviceId, ch.channel)
+  }
+  prec.pAtm = atmSourcePrecision(profiles, probe.pAtmSource)
+  prec.tAtm = atmSourcePrecision(profiles, probe.tAtmSource)
+  return prec
+}
+
+/** 皮托管：按探针 + 通道角色解析采集精度（实时显示用） */
+export function pitotRolePrecision(
+  profiles: readonly ChannelPrecisionProfile[],
+  probe: PitotProbeConfig | undefined,
+  role: PitotChannelRoleValue,
+): number {
+  const ch = probe?.probeChannels.find(c => c.role === role)
+  if (!ch) return FALLBACK_CHANNEL_PRECISION
+  return channelPrecision(profiles, ch.deviceId, ch.channel)
 }

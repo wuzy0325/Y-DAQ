@@ -48,7 +48,7 @@ rmdir /s /q bin && rmdir /s /q src\frontend\dist
 - **多设备采集** — 同时连接最多 10 台 XY-DAQ8/16 采集设备，每设备 1000 Hz，互不干扰
 - **设备管理** — 添加/编辑/删除设备配置，UDP 自动扫描，支持模拟设备调试
 - **运动控制** — 连接 B140 运动控制器，4 轴（X/Y/Z/U）点动、定位、回零、急停
-- **移位插值测试** — 五孔探针和三孔探针的移位布点插值测试，配置布点模式（直线/矩形/自定义），自动遍历采集
+- **移位插值测试** — 五孔探针、三孔探针的移位布点插值测试，以及皮托管流速移位测试；配置布点模式（直线/矩形/自定义/扇形），自动遍历采集
 - **实时显示** — UI 刷新频率 1–10 Hz 可调，ECharts 实时折线图（霓虹暗色主题），通道数据面板
 - **数据存储** — 支持录制全部设备全通道数据，CSV 导出
 - **数据回放** — 加载历史录制文件，播放/暂停/调速（0.25x–4x）
@@ -74,13 +74,14 @@ YX-DAQ/
 │   ├── main.go               # Go 入口，//go:embed all:frontend/dist
 │   ├── go.mod / wails.json / Taskfile.yml
 │   ├── internal/             # 内部业务包（按领域划分）
-│   │   ├── app/              # Wails v3 服务绑定层（8 个 Service + Core DI）
+│   │   ├── app/              # Wails v3 服务绑定层（10 个 Service + Core DI）
 │   │   ├── types/            # 共享类型定义
 │   │   ├── driver/           # 硬件驱动（XY-DAQ16 TCP、YX-DAQT TCP、B140 TCP、模拟设备）
 │   │   ├── manager/          # 管理器（DeviceManager、MotionControllerManager、AcquisitionHub）
 │   │   ├── calibration/      # 五孔探针校准服务
 │   │   ├── three_hole/       # 三孔移位测试服务
-│   │   ├── five_hole/        # 五孔移位测试服务（1-3 探针）
+│   │   ├── five_hole/        # 五孔移位测试服务（1-8 探针）
+│   │   ├── pitot/            # 皮托管移位测试服务（1-8 探针，不可压缩/可压缩流速解析）
 │   │   ├── storage/          # JSON 配置持久化、CSV 录制、PDF 报告
 │   │   ├── scanner/          # UDP 设备扫描
 │   │   └── logger/           # 结构化日志
@@ -96,7 +97,7 @@ YX-DAQ/
 ### 架构特点
 
 - **领域驱动设计** - 按业务功能分包，职责清晰
-- **Wails v3 服务层** - `internal/app/` 8 个 Service + Core 依赖注入
+- **Wails v3 服务层** - `internal/app/` 10 个 Service + Core 依赖注入
 - **低耦合高内聚** - `internal/app/core.go` 为唯一 DI 汇聚点，避免循环依赖
 - **事件驱动架构** - 统一的事件发布机制，前后端解耦
 

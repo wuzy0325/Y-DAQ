@@ -81,18 +81,19 @@ Test files (pattern: `src/**/*.{test,spec}.{js,ts}`): 按 `src/internal/` 和 `s
 
 > 所有源码（Go + 前端 + Wails 工程文件）统一在 `src/` 下。`wails3`/`go` 命令在 `src/` 运行，构建产物输出到仓库根 `bin/`。
 
-- `src/main.go` — entrypoint, creates `Core`, embeds `frontend/dist` via `//go:embed`, Wails v3 `application.New()` with 9 Services
-- `src/internal/app/` — Wails v3 service layer: `Core` (lifecycle/DI), `CoreService`, `DeviceService`, `MotionService`, `ThreeHoleService`, `FiveHoleService`, `CalibrationService`, `DataService`, `ConfigService`. Events: `daq:data-snapshot`, `device:status-updated`, `motion:status-updated`, `calibration:*`, `three-hole:*`, `five-hole:*`
-- `src/internal/types/` — shared types and constants (包括五孔和三孔探针类型，零依赖)
+- `src/main.go` — entrypoint, creates `Core`, embeds `frontend/dist` via `//go:embed`, Wails v3 `application.New()` with 10 Services
+- `src/internal/app/` — Wails v3 service layer: `Core` (lifecycle/DI), `CoreService`, `DeviceService`, `MotionService`, `ThreeHoleService`, `FiveHoleService`, `PitotService`, `CalibrationService`, `DataService`, `ConfigService`. Events: `daq:data-snapshot`, `device:status-updated`, `motion:status-updated`, `calibration:*`, `three-hole:*`, `five-hole:*`, `pitot:*`
+- `src/internal/types/` — shared types and constants (包括三孔、五孔、皮托管探针类型，零依赖)
 - `src/internal/driver/` — hardware drivers: `xy_daq16.go` / `yx_daqt.go` (TCP 采集), `b140.go` (motion TCP), `simulated_device.go`, `simulated_motion.go`
 - `src/internal/manager/` — `DeviceManager`, `MotionControllerManager` (10 Hz poll), `AcquisitionHub` (20 Hz publish)
 - `src/internal/calibration/` — **五孔探针校准**业务（`service.go` + `formulas.go`，当前隐藏）
 - `src/internal/three_hole/` — **三孔移位插值测试**业务（单探针，编排者+协作者结构：service/test_manager/data_processor/interpolator/point_generator/realtime_recorder/event_handler/csv_writer）
-- `src/internal/five_hole/` — **五孔移位插值测试**业务（1-3 探针，结构与 three_hole 平行，多 `motion_coordinator.go`）
+- `src/internal/five_hole/` — **五孔移位插值测试**业务（1-8 探针，结构与 three_hole 平行，多 `motion_coordinator.go`）
+- `src/internal/pitot/` — **皮托管移位测试**业务（1-8 探针，结构与 five_hole 平行；`calculator.go` 实现不可压缩/可压缩皮托管公式）
 - `src/internal/storage/` — JSON config persistence (`~/.yx-daq/`), CSV recording, PDF report (go-pdf/fpdf)
 - `src/internal/scanner/` — UDP device scanner
 - `src/internal/logger/` — 结构化日志（log/slog）
-- Frontend (`src/frontend/`): views (Dashboard, Device, Motion, ThreeHoleTest, FiveHoleTest, Settings, Calibration[隐藏]), Pinia stores, hash-based routing via `vue-router`. Wails v3 绑定直接调用：Store/View 静态 import `@bindings/yx-daq/internal/app`（Service 对象）+ `@wailsio/runtime`（Events）
+- Frontend (`src/frontend/`): views (Dashboard, Device, Motion, ThreeHoleTest, FiveHoleTest, PitotTest, Settings, Calibration[隐藏]), Pinia stores, hash-based routing via `vue-router`. Wails v3 绑定直接调用：Store/View 静态 import `@bindings/yx-daq/internal/app`（Service 对象）+ `@wailsio/runtime`（Events）
 
 ## Conventions（核心约束）
 
@@ -118,7 +119,7 @@ Test files (pattern: `src/**/*.{test,spec}.{js,ts}`): 按 `src/internal/` 和 `s
 **必须遵守 `docs/engineering/architecture.md`**，核心摘要如下：
 
 - 源码统一在 `src/` 下（`src/main.go` + `src/internal/` + `src/frontend/` + `src/build/` + `src/wails.json` + `src/Taskfile.yml` + `src/go.mod`）
-- `src/internal/` 按业务领域分包（types → driver → manager → calibration/three_hole/five_hole/storage），`src/internal/app/core.go` 为依赖注入汇聚点，禁止循环依赖
+- `src/internal/` 按业务领域分包（types → driver → manager → calibration/three_hole/five_hole/pitot/storage），`src/internal/app/core.go` 为依赖注入汇聚点，禁止循环依赖
 - 业务服务采用编排者 + 协作者模式（Service 持有 TestManager/DataProcessor 等指针，自身只编排）
 - 前端 `src/frontend/src/views/` 放页面组件，`components/` 放通用组件，`stores/` 放 Pinia 状态，组件不引用 `views/`
 - Go 文件小写加下划线，Vue 组件 PascalCase，store 文件 camelCase

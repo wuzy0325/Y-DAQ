@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
-import { FiveHoleChannelRole, ThreeHoleChannelRole } from '../../api/enums'
+import { FiveHoleChannelRole, PitotChannelRole, ThreeHoleChannelRole } from '../../api/enums'
 import type { FiveHoleProbeConfig } from '../../stores/fiveHoleTest/types'
+import type { PitotProbeConfig } from '../../stores/pitotTest/types'
 import {
   FALLBACK_CHANNEL_PRECISION,
   WRITE_PRECISION,
@@ -8,6 +9,8 @@ import {
   atmSourcePrecision,
   fiveHoleProbePrecision,
   fiveHoleRolePrecision,
+  pitotProbePrecision,
+  pitotRolePrecision,
   threeHoleProbePrecision,
   threeHoleRolePrecision,
   type ChannelPrecisionProfile,
@@ -124,12 +127,49 @@ describe('utils/writePrecision', () => {
     })
   })
 
+  describe('pitotProbePrecision', () => {
+    const probe = {
+      probeId: 'probe1',
+      probeChannels: [
+        { name: 'Pt', role: PitotChannelRole.PT, deviceId: 'dev1', channel: 0, enabled: true },
+        { name: 'Ps', role: PitotChannelRole.PS, deviceId: 'dev1', channel: 3, enabled: true },
+      ],
+      pAtmSource: { mode: 'device', deviceId: 'dev1', channel: 2, manualValue: 0 },
+      tAtmSource: { mode: 'manual', deviceId: '', channel: 0, manualValue: 25 },
+    } as PitotProbeConfig
+
+    it('Pt/Ps 取各自通道精度，P∞ 取数据源通道精度，T∞（手动）回退默认', () => {
+      expect(pitotProbePrecision(profiles, probe)).toEqual({
+        pt: 1, ps: 6, pAtm: 2, tAtm: FALLBACK_CHANNEL_PRECISION,
+      })
+    })
+
+    it('探针未配置 → 全部回退默认精度', () => {
+      expect(pitotProbePrecision(profiles, undefined)).toEqual({
+        pt: FALLBACK_CHANNEL_PRECISION, ps: FALLBACK_CHANNEL_PRECISION,
+        pAtm: FALLBACK_CHANNEL_PRECISION, tAtm: FALLBACK_CHANNEL_PRECISION,
+      })
+    })
+  })
+
+  describe('pitotRolePrecision', () => {
+    it('按角色解析；角色未配置或探针缺失 → 回退默认精度', () => {
+      const probe = {
+        probeChannels: [{ name: 'Pt', role: PitotChannelRole.PT, deviceId: 'dev1', channel: 0, enabled: true }],
+      } as PitotProbeConfig
+      expect(pitotRolePrecision(profiles, probe, PitotChannelRole.PT)).toBe(1)
+      expect(pitotRolePrecision(profiles, probe, PitotChannelRole.PS)).toBe(FALLBACK_CHANNEL_PRECISION)
+      expect(pitotRolePrecision(profiles, undefined, PitotChannelRole.PT)).toBe(FALLBACK_CHANNEL_PRECISION)
+    })
+  })
+
   describe('WRITE_PRECISION 与界面显示一致', () => {
     it('插值列位数：Pt/Ps 3、Ma 4、α/β 2、V 2；未显示列保持历史精度', () => {
       expect(WRITE_PRECISION).toEqual({
         pt: 3, ps: 3, mach: 4, alpha: 2, beta: 2, velocity: 2,
         cas: 4, sat: 4, dynamicPressure: 6, density: 6,
         vx: 4, vy: 4, vz: 4, position: 4,
+        pitotQ: 3, pitotDensity: 4, pitotTemp: 2, pitotSound: 2,
       })
     })
   })

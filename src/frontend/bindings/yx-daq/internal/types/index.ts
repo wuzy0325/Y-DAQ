@@ -44,6 +44,18 @@ export {
     MotionControllerProfile,
     MotionControllerStatus,
     MotionControllerType,
+    PitotAtmSource,
+    PitotAtmSourceMode,
+    PitotChannelRole,
+    PitotInterpolationResult,
+    PitotMotionAxisMapping,
+    PitotProbeChannelConfig,
+    PitotProbeConfig,
+    PitotProbeStatus,
+    PitotRawData,
+    PitotTraversalConfig,
+    PitotTraversalTaskStatus,
+    PitotTraversalTiming,
     ProbeChannelConfig,
     ProbeChannelRole,
     RectangleLayout,
@@ -67,4 +79,4 @@ export {
     TraversalTestStatus,
     ValveState,
     ZeroCalibrateResult
-} from "./models.js";
+} from "./models";
