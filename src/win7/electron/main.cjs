@@ -161,27 +161,6 @@ function createMainWindow() {
   mainWindow.webContents.on('will-navigate', (event, url) => {
     if (resolveWindowURL(url) === null) event.preventDefault()
   })
-
-  mainWindow.on('close', async event => {
-    if (isQuitting) return
-    event.preventDefault()
-    const result = await dialog.showMessageBox(mainWindow, {
-      type: 'question',
-      title: '退出确认',
-      message: '确定要退出 YX-DAQ 数据采集系统吗？',
-      buttons: ['退出', '取消'],
-      defaultId: 1,
-      cancelId: 1,
-      noLink: true,
-    })
-    if (result.response !== 0) return
-    isQuitting = true
-    for (const win of childWindows.values()) {
-      if (!win.isDestroyed()) win.destroy()
-    }
-    mainWindow.destroy()
-    app.quit()
-  })
 }
 
 function openChildWindow(options) {
