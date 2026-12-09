@@ -103,6 +103,8 @@ go build -o win7/electron/backend/yx-daq-backend.exe .
 - NSIS 安装包已构建成功（未签名）
   - 文件：`yx-daq-0.1.0-win7.1-amd64-installer.exe`（72,039,573 bytes）
   - SHA256：`34F080A4A97C2F4E185FDFB4CF844614BC45BAE039A72A9156DB58EE94D544ED`
+  - 本机 `/S /D=<临时目录>` 静默安装通过，安装目录包含 `YX-DAQ-win7.exe` 与
+    `resources/backend/yx-daq-backend.exe`
 
 ## 6. 维护约定
 
