@@ -2,7 +2,7 @@ package manager
 
 import (
 	"fmt"
-	"log/slog"
+	"golang.org/x/exp/slog"
 	"sort"
 	"sync"
 	"time"

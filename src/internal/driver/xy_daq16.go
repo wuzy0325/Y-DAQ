@@ -3,7 +3,7 @@ package driver
 import (
 	"encoding/binary"
 	"fmt"
-	"log/slog"
+	"golang.org/x/exp/slog"
 	"math"
 	"sync/atomic"
 	"time"

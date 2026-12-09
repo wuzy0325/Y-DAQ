@@ -535,7 +535,11 @@ func (f *FiveHoleNewInterpolator) parseOriginalCsv(lines []string, headerColumns
 		}
 
 		// 提取 Cpt/Cps（若列存在且有效）
-		if hasCptCps && len(values) > max(cptIdx, cpsIdx) {
+		maxIndex := cptIdx
+		if cpsIdx > maxIndex {
+			maxIndex = cpsIdx
+		}
+		if hasCptCps && len(values) > maxIndex {
 			cptVal, errCpt := parseFloat(strings.TrimSpace(values[cptIdx]))
 			cpsVal, errCps := parseFloat(strings.TrimSpace(values[cpsIdx]))
 			if errCpt == nil && errCps == nil && isFinite(cptVal) && isFinite(cpsVal) {

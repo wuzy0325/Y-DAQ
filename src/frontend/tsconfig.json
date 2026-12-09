@@ -18,7 +18,8 @@
     "baseUrl": ".",
     "paths": {
       "@/*": ["src/*"],
-      "@bindings/*": ["bindings/*"]
+      "@bindings/*": ["bindings/*"],
+      "@wailsio/runtime": ["src/win7/runtime.ts"]
     }
   },
   "include": [

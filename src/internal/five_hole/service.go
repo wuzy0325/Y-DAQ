@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
+	"golang.org/x/exp/slog"
 	"sync"
 	"sync/atomic"
 	"time"

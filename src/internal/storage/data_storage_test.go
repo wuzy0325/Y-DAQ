@@ -87,7 +87,11 @@ func TestDataStorage_StartRecording_CreatesFileWithBOM(t *testing.T) {
 		t.Fatalf("ReadFile failed: %v", err)
 	}
 	if len(content) < 3 || content[0] != 0xEF || content[1] != 0xBB || content[2] != 0xBF {
-		t.Errorf("file should start with UTF-8 BOM, got first bytes: %v", content[:min(3, len(content))])
+		end := 3
+		if len(content) < end {
+			end = len(content)
+		}
+		t.Errorf("file should start with UTF-8 BOM, got first bytes: %v", content[:end])
 	}
 }
 

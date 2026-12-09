@@ -40,7 +40,7 @@ func BenchmarkFiveHoleCalculate_Corner(b *testing.B) {
 	interpolator := setupFiveHoleInterpolator(b)
 	input := inputForAngles(5, 5) // 小角度，落在 [0,10] 网格区间
 	b.ReportAllocs()
-	for b.Loop() {
+	for i := 0; i < b.N; i++ {
 		result, err := interpolator.Calculate(input)
 		if err != nil {
 			b.Fatalf("Calculate: %v", err)
@@ -56,7 +56,7 @@ func BenchmarkFiveHoleCalculate_Edge(b *testing.B) {
 	interpolator := setupFiveHoleInterpolator(b)
 	input := inputForAngles(18, 5) // alpha 接近边界，触发 edge region
 	b.ReportAllocs()
-	for b.Loop() {
+	for i := 0; i < b.N; i++ {
 		_, err := interpolator.Calculate(input)
 		if err != nil {
 			b.Fatalf("Calculate: %v", err)
@@ -69,7 +69,7 @@ func BenchmarkFiveHoleCalculate_Extended(b *testing.B) {
 	interpolator := setupFiveHoleInterpolator(b)
 	input := inputForAngles(35, 35) // 超出 ±30 网格，走扩展插值
 	b.ReportAllocs()
-	for b.Loop() {
+	for i := 0; i < b.N; i++ {
 		_, err := interpolator.Calculate(input)
 		if err != nil {
 			b.Fatalf("Calculate: %v", err)
@@ -83,7 +83,7 @@ func BenchmarkFiveHoleLoad(b *testing.B) {
 	betas := []float64{-30, -20, -10, 0, 10, 20, 30}
 	lines := syntheticFiveHoleCsv(alphas, betas)
 	b.ReportAllocs()
-	for b.Loop() {
+	for i := 0; i < b.N; i++ {
 		interpolator := NewFiveHoleNewInterpolator()
 		if err := interpolator.LoadPrbLines(lines); err != nil {
 			b.Fatalf("LoadPrbLines: %v", err)

@@ -1,11 +1,35 @@
 # YX-DAQ —— Agent instructions
 
-Windows-only Wails v3 desktop app (Go 1.23 + Vue 3 + TypeScript + Vite 3 + Element Plus + ECharts 6).
+> **当前分支：`lts/win7`（Windows 7 LTS）**。本分支不使用 Wails：桌面壳为 Electron 22.3.27，
+> 前后端通过 HTTP JSON-RPC + SSE 通信，Go 固定 1.20.14。主线 Wails 说明仅作业务层参考；
+> Win7 构建/架构见 [docs/win7/README.md](docs/win7/README.md) 与
+> [docs/win7/SYNC-STATE.md](docs/win7/SYNC-STATE.md)。
+
+Windows-only Wails v3 desktop app (Go 1.23 + Vue 3 + TypeScript + Vite 3 + Element Plus + ECharts 6)。
 多采集设备数据采集、显示、保存，设备管理与配置；连接运动控制器结合采集设备进行五孔探针、三孔探针等移位布点插值测试及数据导出。
+
+## Win7 LTS Build（本分支实际使用）
+
+> 下面的 Wails 构建说明仅适用于 `main`；本分支不要运行 `wails3`。
+
+| 依赖 | 安装 | 验证 |
+|---|---|---|
+| Go 1.20.14 | `powershell -ExecutionPolicy Bypass -File src/win7/scripts/install-go1.20.14.ps1` | `C:\go-versions\go1.20.14\bin\go.exe version` |
+| Node.js 18+ | https://nodejs.org/ | `node --version` |
+| Electron 22.3.27 | `cd src/win7/electron && npm install` | `node_modules\electron\dist\electron.exe --version` |
+
+```bat
+cd src\win7\electron
+npm install
+npm run dist:win7
+```
+
+产物：`src\win7\electron\dist\yx-daq-<version>-amd64-installer.exe` 与 `win-unpacked\`。
+详细架构、验证状态与限制见 [docs/win7/README.md](docs/win7/README.md)。
 
 > **渐进式披露**：本文件是 AI Agent 的唯一主入口，仅含每次必读的核心规则。详细说明按需读取子文档（见末尾"详细参考"）。
 
-## Prerequisites
+## Prerequisites（main 分支 Wails 参考）
 
 | Dependency | Install | Verify |
 |------------|---------|--------|
@@ -81,7 +105,8 @@ Test files (pattern: `src/**/*.{test,spec}.{js,ts}`): 按 `src/internal/` 和 `s
 
 > 所有源码（Go + 前端 + Wails 工程文件）统一在 `src/` 下。`wails3`/`go` 命令在 `src/` 运行，构建产物输出到仓库根 `bin/`。
 
-- `src/main.go` — entrypoint, creates `Core`, embeds `frontend/dist` via `//go:embed`, Wails v3 `application.New()` with 10 Services
+- `src/main.go` — Win7 HTTP entrypoint：创建 Core、内嵌 `frontend/dist`、启动 `127.0.0.1:18181` 的 RPC/SSE/静态服务
+- `src/win7/` — Win7 平台层：`wailsstub`（Wails 兼容层）、`server`（RPC/SSE/对话框桥）、`electron`（Electron shell/NSIS 构建）
 - `src/internal/app/` — Wails v3 service layer: `Core` (lifecycle/DI), `CoreService`, `DeviceService`, `MotionService`, `ThreeHoleService`, `FiveHoleService`, `PitotService`, `CalibrationService`, `DataService`, `ConfigService`. Events: `daq:data-snapshot`, `device:status-updated`, `motion:status-updated`, `calibration:*`, `three-hole:*`, `five-hole:*`, `pitot:*`
 - `src/internal/types/` — shared types and constants (包括三孔、五孔、皮托管探针类型，零依赖)
 - `src/internal/driver/` — hardware drivers: `xy_daq16.go` / `yx_daqt.go` (TCP 采集), `b140.go` (motion TCP), `simulated_device.go`, `simulated_motion.go`
@@ -110,7 +135,7 @@ Test files (pattern: `src/**/*.{test,spec}.{js,ts}`): 按 `src/internal/` 和 `s
 - Wails v3 auto-generates `src/frontend/bindings/` (TypeScript, `@wailsio/runtime`) — **禁止手动编辑**
 - All external strings in Chinese (UI labels, error messages, file dialogs)
 - Axes: X=purple, Y=cyan, Z=green, U=orange (UI convention)
-- Go 错误包装用 `%w`，日志用 `log/slog`（结构化：`slog.Error("msg", "err", err)`）
+- Go 错误包装用 `%w`，日志用 `golang.org/x/exp/slog`（本分支 Go 1.20；API 与 `log/slog` 一致）
 - 前端 Store/View 中 Wails 绑定必须静态 import `@bindings/yx-daq/internal/app`，事件用 `@wailsio/runtime` 的 `Events.On/Off`（回调参数 `{data: T}`，需 `event.data` 解包）
 - 前端样式必须 `<style lang="scss" scoped>`
 
@@ -118,7 +143,7 @@ Test files (pattern: `src/**/*.{test,spec}.{js,ts}`): 按 `src/internal/` 和 `s
 
 **必须遵守 `docs/engineering/architecture.md`**，核心摘要如下：
 
-- 源码统一在 `src/` 下（`src/main.go` + `src/internal/` + `src/frontend/` + `src/build/` + `src/wails.json` + `src/Taskfile.yml` + `src/go.mod`）
+- 源码统一在 `src/` 下（`src/main.go` + `src/internal/` + `src/frontend/` + `src/win7/` + `src/build/` + `src/wails.json` + `src/Taskfile.yml` + `src/go.mod`）
 - `src/internal/` 按业务领域分包（types → driver → manager → calibration/three_hole/five_hole/pitot/storage），`src/internal/app/core.go` 为依赖注入汇聚点，禁止循环依赖
 - 业务服务采用编排者 + 协作者模式（Service 持有 TestManager/DataProcessor 等指针，自身只编排）
 - 前端 `src/frontend/src/views/` 放页面组件，`components/` 放通用组件，`stores/` 放 Pinia 状态，组件不引用 `views/`

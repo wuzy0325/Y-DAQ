@@ -2,7 +2,7 @@ package pitot
 
 import (
 	"fmt"
-	"log/slog"
+	"golang.org/x/exp/slog"
 	"sync"
 
 	"yx-daq/internal/types"

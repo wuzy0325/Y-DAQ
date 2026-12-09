@@ -3,7 +3,7 @@ package three_hole
 import (
 	"context"
 	"fmt"
-	"log/slog"
+	"golang.org/x/exp/slog"
 	"math"
 	"sync"
 	"sync/atomic"

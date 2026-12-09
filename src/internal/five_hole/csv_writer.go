@@ -3,7 +3,7 @@ package five_hole
 import (
 	"encoding/csv"
 	"fmt"
-	"log/slog"
+	"golang.org/x/exp/slog"
 	"os"
 	"path/filepath"
 	"time"

@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"encoding/csv"
 	"fmt"
-	"log/slog"
+	"golang.org/x/exp/slog"
 	"os"
 	"path/filepath"
 	"strings"

@@ -2,7 +2,7 @@ package app
 
 import (
 	"fmt"
-	"log/slog"
+	"golang.org/x/exp/slog"
 	"os"
 	"path/filepath"
 	"time"

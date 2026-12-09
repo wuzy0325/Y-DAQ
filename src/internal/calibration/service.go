@@ -3,7 +3,7 @@ package calibration
 import (
 	"context"
 	"fmt"
-	"log/slog"
+	"golang.org/x/exp/slog"
 	"sync"
 	"sync/atomic"
 	"time"

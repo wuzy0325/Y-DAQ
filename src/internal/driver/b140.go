@@ -3,7 +3,7 @@ package driver
 import (
 	"bufio"
 	"fmt"
-	"log/slog"
+	"golang.org/x/exp/slog"
 	"math"
 	"net"
 	"strconv"

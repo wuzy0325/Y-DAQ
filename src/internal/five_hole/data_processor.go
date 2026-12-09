@@ -3,7 +3,7 @@ package five_hole
 import (
 	"errors"
 	"fmt"
-	"log/slog"
+	"golang.org/x/exp/slog"
 	"math"
 	"sync"
 	"sync/atomic"

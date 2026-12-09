@@ -21,6 +21,7 @@ coverage.out
 *.log
 
 # ===== 工具缓存 =====
+.tmp/
 .gitnexus
 .code-review-graph/
 .codeartsdoer/

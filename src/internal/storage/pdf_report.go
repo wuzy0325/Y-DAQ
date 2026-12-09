@@ -2,7 +2,7 @@ package storage
 
 import (
 	"fmt"
-	"log/slog"
+	"golang.org/x/exp/slog"
 	"math"
 	"os"
 	"path/filepath"

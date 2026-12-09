@@ -3,7 +3,7 @@ package manager
 import (
 	"context"
 	"fmt"
-	"log/slog"
+	"golang.org/x/exp/slog"
 	"sort"
 	"sync"
 	"sync/atomic"

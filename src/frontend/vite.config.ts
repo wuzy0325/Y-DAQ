@@ -49,6 +49,7 @@ export default defineConfig({
       : {
           '@': path.resolve(__dirname, 'src'),
           '@bindings': path.resolve(__dirname, 'bindings'),
+          '@wailsio/runtime': path.resolve(__dirname, 'src/win7/runtime.ts'),
         },
   },
   server: {
