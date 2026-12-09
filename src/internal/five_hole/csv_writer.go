@@ -3,10 +3,11 @@ package five_hole
 import (
 	"encoding/csv"
 	"fmt"
-	"golang.org/x/exp/slog"
 	"os"
 	"path/filepath"
 	"time"
+
+	"golang.org/x/exp/slog"
 
 	"yx-daq/internal/types"
 )
@@ -58,8 +59,8 @@ func (w *FiveHoleCsvWriter) Initialize(savePath string, baseName string, probeID
 	w.prec = prec
 
 	// 点位/方向列标签：扇面为 R/θ（轴坐标），其余为 X/Y
-	primaryCol, secondaryCol := "X", "Y"   // 点位值列（扇面带单位）
-	primaryDir, secondaryDir := "X", "Y"   // 方向机构/轴号列
+	primaryCol, secondaryCol := "X", "Y" // 点位值列（扇面带单位）
+	primaryDir, secondaryDir := "X", "Y" // 方向机构/轴号列
 	if pattern == types.TraversalPatternFan {
 		primaryCol, secondaryCol = "R(mm)", "θ(°)"
 		primaryDir, secondaryDir = "R", "θ"

@@ -2,8 +2,9 @@ package manager
 
 import (
 	"fmt"
-	"golang.org/x/exp/slog"
 	"sort"
+
+	"golang.org/x/exp/slog"
 
 	"yx-daq/internal/driver"
 	"yx-daq/internal/types"

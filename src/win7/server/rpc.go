@@ -3,9 +3,10 @@ package winserver
 import (
 	"encoding/json"
 	"fmt"
-	"log"
 	"net/http"
 	"reflect"
+
+	"golang.org/x/exp/slog"
 )
 
 // RPCRequest 是前端兼容层发来的通用 RPC 请求。
@@ -39,7 +40,7 @@ func (h *RPCHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	defer func() {
 		if rec := recover(); rec != nil {
-			log.Printf("RPC 处理 panic: %v", rec)
+			slog.Error("RPC 处理 panic", "err", rec)
 			writeRPCError(w, http.StatusInternalServerError, fmt.Sprintf("服务内部错误: %v", rec))
 		}
 	}()
@@ -105,6 +106,6 @@ func writeJSON(w http.ResponseWriter, status int, value any) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(status)
 	if err := json.NewEncoder(w).Encode(value); err != nil {
-		log.Printf("写入 JSON 响应失败: %v", err)
+		slog.Error("写入 JSON 响应失败", "err", err)
 	}
 }

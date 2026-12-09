@@ -2,12 +2,13 @@ package app
 
 import (
 	"fmt"
-	"golang.org/x/exp/slog"
 	"time"
+
+	"golang.org/x/exp/slog"
 
 	"yx-daq/internal/types"
 
-	"github.com/wailsapp/wails/v3/pkg/application"
+	"yx-daq/internal/wailscompat"
 )
 
 // ThreeHoleService 三孔移位插值测试服务（Wails 绑定层，支持多探针）
@@ -25,13 +26,13 @@ func (s *ThreeHoleService) OpenTestWindow(probeID string) string {
 		return "focused"
 	}
 
-	win := s.Core.App.Window.NewWithOptions(application.WebviewWindowOptions{
+	win := s.Core.App.Window.NewWithOptions(wailscompat.WebviewWindowOptions{
 		Name:  winName,
 		Title: title,
 		Width: 1400, Height: 960,
 		MinWidth: 1100, MinHeight: 800,
-		BackgroundColour: application.NewRGB(10, 10, 26),
-		URL:  "/#/three-hole-test?probe=" + probeID,
+		BackgroundColour: wailscompat.NewRGB(10, 10, 26),
+		URL:              "/#/three-hole-test?probe=" + probeID,
 	})
 	win.Show()
 	return "opened"
@@ -165,7 +166,7 @@ func (s *ThreeHoleService) SelectAndStartThreeHoleRealtimeRecording(probeID stri
 	}
 
 	dlg := s.Core.App.Dialog.SaveFile()
-	dlg.SetOptions(&application.SaveFileDialogOptions{
+	dlg.SetOptions(&wailscompat.SaveFileDialogOptions{
 		Title:    "选择三孔实时数据保存位置",
 		Filename: fmt.Sprintf("threehole-realtime-%s.csv", time.Now().Format("2006-01-02-15-04-05")),
 	})

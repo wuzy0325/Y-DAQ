@@ -3,12 +3,12 @@ package app
 import (
 	"yx-daq/internal/types"
 
-	"github.com/wailsapp/wails/v3/pkg/application"
+	"yx-daq/internal/wailscompat"
 )
 
 // CalibrationEventPublisher 校准事件发布器实现
 type CalibrationEventPublisher struct {
-	app *application.App
+	app *wailscompat.App
 }
 
 func (p *CalibrationEventPublisher) EmitProgress(event types.CalibrationProgressEvent) {
@@ -25,7 +25,7 @@ func (p *CalibrationEventPublisher) EmitComplete(event types.CalibrationComplete
 
 // ThreeHoleEventPublisher 三孔测试事件发布器实现（支持多探针）
 type ThreeHoleEventPublisher struct {
-	app     *application.App
+	app     *wailscompat.App
 	probeID string
 }
 

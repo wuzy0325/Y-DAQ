@@ -3,11 +3,12 @@ package pitot
 import (
 	"errors"
 	"fmt"
-	"golang.org/x/exp/slog"
 	"math"
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"golang.org/x/exp/slog"
 
 	"yx-daq/internal/types"
 )

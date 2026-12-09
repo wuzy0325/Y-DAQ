@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"fmt"
 	"io"
-	"golang.org/x/exp/slog"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -12,10 +11,12 @@ import (
 	"strings"
 	"time"
 
+	"golang.org/x/exp/slog"
+
 	"yx-daq/internal/logger"
 	"yx-daq/internal/types"
 
-	"github.com/wailsapp/wails/v3/pkg/application"
+	"yx-daq/internal/wailscompat"
 )
 
 // tailReadChunk 尾部读取的块大小
@@ -108,7 +109,7 @@ func (s *LogService) ReadLogTail(fileName string, maxLines int) (string, error) 
 // ExportLogs 弹出保存对话框，将全部日志打包为 zip 导出
 func (s *LogService) ExportLogs() (string, error) {
 	dlg := s.Core.App.Dialog.SaveFile()
-	dlg.SetOptions(&application.SaveFileDialogOptions{
+	dlg.SetOptions(&wailscompat.SaveFileDialogOptions{
 		Title:    "导出日志",
 		Filename: fmt.Sprintf("yx-daq-logs-%s.zip", time.Now().Format("2006-01-02-15-04-05")),
 	})

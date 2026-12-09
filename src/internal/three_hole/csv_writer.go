@@ -3,11 +3,12 @@ package three_hole
 import (
 	"encoding/csv"
 	"fmt"
-	"golang.org/x/exp/slog"
 	"os"
 	"path/filepath"
 	"sync"
 	"time"
+
+	"golang.org/x/exp/slog"
 
 	"yx-daq/internal/types"
 )

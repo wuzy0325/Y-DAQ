@@ -1,6 +1,6 @@
 # YX-DAQ Windows 7 LTS
 
-本分支 `lts/win7` 提供 **Windows 7 SP1 x64** 可运行的 YX-DAQ 版本。业务层（采集/设备/运动/三孔/五孔/皮托管/存储）**完全复用**，仅替换桌面运行时。
+本分支 `lts/win7` 面向 **Windows 7 SP1 x64** 构建 YX-DAQ（安装包已生成，真机验证待执行）。业务层（采集/设备/运动/三孔/五孔/皮托管/存储）**完全复用**，仅替换桌面运行时。
 
 ## 1. 技术栈
 
@@ -8,11 +8,11 @@
 |---|---|---|---|
 | Go | 1.25+ | **1.20.14** | Go 1.21 起官方不再支持 Win7 |
 | 桌面框架 | Wails v3 | **Electron 22.3.27** | Wails v3/WebView2 依赖 Win10+ |
-| 前端 ↔ 后端 | Wails Bindings | **HTTP JSON-RPC + SSE** | 保留原 Vue 页面与 Store |
+| 前端 ↔ 后端 | Wails Bindings | **HTTP JSON-RPC + WebSocket** | 保留原 Vue 页面与 Store |
 | 日志 | `log/slog` | `golang.org/x/exp/slog` | Go 1.20 无标准库 slog |
 | 打包 | Wails NSIS | **electron-builder NSIS x64** | 与 Electron 22 配套 |
 
-Electron 22.3.27 是最后支持 Win7 的主版本（Chromium 108）。该分支是长期 LTS，升级桌面框架前必须重新验证 Win7。
+Electron 22.3.27 是最后支持 Win7 的主版本（Chromium 108）。该分支是长期 LTS，升级桌面框架前必须重新验证 Win7。Wails API 兼容层只保留源码调用形状，`go.mod` 不依赖 Wails。
 
 ## 2. 架构
 
@@ -22,13 +22,13 @@ Electron 22 主进程 (src/win7/electron/main.cjs)
   ├─ 加载后端内嵌的前端 dist
   └─ IPC：文件对话框、打开独立窗口、退出确认
                 │
-      HTTP JSON-RPC (/api/rpc) + SSE (/api/events)
+      HTTP JSON-RPC (/api/rpc) + WebSocket (/api/events)
                 │
 Go 后端 (src/main.go + src/win7/server)
   ├─ 反射调用原 Wails Service 方法（零业务重写）
-  ├─ SSE 广播原 Wails 事件（daq:data-snapshot 等）
-  └─ Wails 兼容层 (src/win7/wailsstub)
-       ├─ App.Event.Emit → SSE
+  ├─ WebSocket 广播原 Wails 事件（daq:data-snapshot 等）
+  └─ Wails 兼容层 (src/internal/wailscompat)
+       ├─ App.Event.Emit → WebSocket
        ├─ Dialog → Electron IPC 对话框
        └─ Window.NewWithOptions → Electron 新窗口
 ```
@@ -37,7 +37,7 @@ Go 后端 (src/main.go + src/win7/server)
 `src/frontend/src/win7/runtime.ts`：
 
 - `Call.ByID(id, ...args)` → `POST /api/rpc`
-- `Events.On/Off` → `GET /api/events`（SSE）
+- `Events.On/Off` → `WebSocket /api/events`（带 lastEventId 断线补发）
 - `Create.*` → 保持生成代码的返回类型构造
 
 绑定数字 ID 与方法名映射由 `src/win7/scripts/gen-rpc-map.mjs` 生成，提交在
@@ -95,21 +95,21 @@ go build -o win7/electron/backend/yx-daq-backend.exe .
 
 ## 5. 验证状态
 
-- Go 1.20.14：`go build ./...`、`go test ./internal/...` 全部通过
+- Go 1.20.14：`go build ./...`、`go test ./internal/... ./win7/...`、`go test -race ./win7/server` 全部通过
 - 前端：`vue-tsc --noEmit`、495 项 Vitest、Vite production build 通过
-- 后端：`/api/health`、`/api/rpc`、静态资源 smoke test 通过
+- 后端：`/api/health`、`/api/rpc`（客户端头 + 同源校验）、WebSocket 事件、静态资源 smoke test 通过
 - Electron 28（本机 Win11 用于验证 shell/前端）：页面加载、路由、设置弹窗、设备表格、IPC 注入均通过
 - Electron 22 在 Win11 24H2 本机会启动崩溃（`0xc0000005`），**Win7 SP1 x64 真机验证待执行**
 - NSIS 安装包已构建成功（未签名）
-  - 文件：`yx-daq-0.1.0-win7.1-amd64-installer.exe`（72,039,573 bytes）
-  - SHA256：`34F080A4A97C2F4E185FDFB4CF844614BC45BAE039A72A9156DB58EE94D544ED`
+  - 文件：`yx-daq-0.1.0-win7.1-amd64-installer.exe`（72,071,591 bytes）
+  - SHA256：`BD9BD7D856AAB508D3671696A678AE8AB0B6C0FB5EFA4AEAAF9AA6661A1FE1E6`
   - 本机 `/S /D=<临时目录>` 静默安装通过，安装目录包含 `YX-DAQ-win7.exe` 与
     `resources/backend/yx-daq-backend.exe`
 
 ## 6. 维护约定
 
 - 平台层文件不要与主线合并：`src/main.go`、`src/win7/**`、`src/frontend/src/win7/**`、
-  `src/frontend/vite.config.ts`/`tsconfig.json` 的别名、`go.mod` 的 Go 1.20 与 replace。
-- 业务修复先在 `main` 完成，再按 `WIN7-SYNC-STATE.md` 规则移植。
+  `src/frontend/vite.config.ts`/`tsconfig.json` 的别名、`go.mod` 的 Go 1.20 与 `x/exp/slog`。
+- 业务修复先在 `main` 完成，再按 `docs/win7/SYNC-STATE.md` 规则移植。
 - 不整体 merge `main`；Wails/WebView2/新 Go 工具链升级默认排除。
-- 新增 Wails Service 方法时，需重新生成 bindings、运行 RPC 映射脚本，并在 Win7 分支验证。
+- 新增 Service 方法时，需重新生成 bindings、运行 RPC 映射脚本，并在 Win7 分支验证。

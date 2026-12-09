@@ -4,13 +4,14 @@ import (
 	"archive/zip"
 	"fmt"
 	"io"
-	"golang.org/x/exp/slog"
 	"os"
 	"path/filepath"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"golang.org/x/exp/slog"
 
 	"yx-daq/internal/types"
 )

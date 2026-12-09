@@ -3,11 +3,12 @@ package manager
 import (
 	"context"
 	"fmt"
-	"golang.org/x/exp/slog"
 	"sort"
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"golang.org/x/exp/slog"
 
 	"yx-daq/internal/driver"
 	"yx-daq/internal/logger"

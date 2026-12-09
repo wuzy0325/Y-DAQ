@@ -21,6 +21,8 @@ coverage.out
 *.log
 
 # ===== 工具缓存 =====
+src/.gocache/
+src/.gotmp/
 .tmp/
 .gitnexus
 .code-review-graph/

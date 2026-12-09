@@ -3,15 +3,16 @@ package app
 import (
 	"encoding/json"
 	"fmt"
-	"golang.org/x/exp/slog"
 	"os"
 	"path/filepath"
 	"time"
 
+	"golang.org/x/exp/slog"
+
 	"yx-daq/internal/five_hole"
 	"yx-daq/internal/types"
 
-	"github.com/wailsapp/wails/v3/pkg/application"
+	"yx-daq/internal/wailscompat"
 )
 
 // FiveHoleService 五孔移位插值测试服务（Wails 绑定层，单实例管理 1-3 探针）
@@ -29,12 +30,12 @@ func (s *FiveHoleService) OpenTestWindow() string {
 		return "focused"
 	}
 
-	win := s.Core.App.Window.NewWithOptions(application.WebviewWindowOptions{
-		Name:             winName,
-		Title:            title,
-		Width:            1600, Height: 960,
-		MinWidth:         1280, MinHeight: 800,
-		BackgroundColour: application.NewRGB(10, 10, 26),
+	win := s.Core.App.Window.NewWithOptions(wailscompat.WebviewWindowOptions{
+		Name:  winName,
+		Title: title,
+		Width: 1600, Height: 960,
+		MinWidth: 1280, MinHeight: 800,
+		BackgroundColour: wailscompat.NewRGB(10, 10, 26),
 		URL:              "/#/five-hole-test",
 	})
 	win.Show()
@@ -158,7 +159,7 @@ func (s *FiveHoleService) SelectAndStartFiveHoleRealtimeRecording() (string, err
 	svc := s.Core.FiveHoleService
 
 	dlg := s.Core.App.Dialog.SaveFile()
-	dlg.SetOptions(&application.SaveFileDialogOptions{
+	dlg.SetOptions(&wailscompat.SaveFileDialogOptions{
 		Title:    "选择五孔实时数据保存位置",
 		Filename: fmt.Sprintf("fivehole-realtime-%s.csv", time.Now().Format("2006-01-02-15-04-05")),
 	})

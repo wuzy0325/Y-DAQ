@@ -2,9 +2,10 @@ package driver
 
 import (
 	"fmt"
-	"golang.org/x/exp/slog"
 	"math"
 	"strings"
+
+	"golang.org/x/exp/slog"
 
 	"yx-daq/internal/types"
 )

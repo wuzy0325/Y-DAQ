@@ -17,9 +17,8 @@ import (
 	"yx-daq/internal/app"
 	"yx-daq/internal/logger"
 	"yx-daq/internal/types"
-	"yx-daq/win7/server"
-
-	"github.com/wailsapp/wails/v3/pkg/application"
+	"yx-daq/internal/wailscompat"
+	winserver "yx-daq/win7/server"
 )
 
 //go:embed all:frontend/dist
@@ -36,10 +35,10 @@ func main() {
 	hub := winserver.NewHub()
 	dialogs := winserver.NewDialogBridge(hub)
 
-	wailsApp := application.New(application.Options{})
-	application.SetEventSink(hub.Emit)
-	application.SetDialogHandler(dialogs.Open)
-	application.SetWindowOpenHandler(winserver.WindowOpenHandler(hub))
+	wailsApp := wailscompat.New(wailscompat.Options{})
+	wailscompat.SetEventSink(hub.Emit)
+	wailscompat.SetDialogHandler(dialogs.Open)
+	wailscompat.SetWindowOpenHandler(winserver.WindowOpenHandler(hub))
 	core.Startup(wailsApp)
 
 	services := map[string]any{
@@ -63,16 +62,44 @@ func main() {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/api/health", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		_ = json.NewEncoder(w).Encode(map[string]string{"status": "ok"})
+		if err := json.NewEncoder(w).Encode(map[string]string{"status": "ok"}); err != nil {
+			slog.Warn("写入健康检查响应失败", "err", err)
+		}
 	})
 	mux.Handle("/api/rpc", winserver.NewRPCHandler(services))
 	mux.Handle("/api/events", hub)
 	mux.Handle("/api/dialog/response", dialogs)
+	mux.HandleFunc("/api/window/closed", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			http.Error(w, "仅支持 POST", http.StatusMethodNotAllowed)
+			return
+		}
+		var body struct {
+			Name string `json:"name"`
+		}
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&body); err != nil {
+			http.Error(w, "请求 JSON 无效", http.StatusBadRequest)
+			return
+		}
+		wailscompat.CloseWindow(body.Name)
+		w.WriteHeader(http.StatusNoContent)
+	})
+	mux.HandleFunc("/api/shutdown", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			http.Error(w, "仅支持 POST", http.StatusMethodNotAllowed)
+			return
+		}
+		w.WriteHeader(http.StatusAccepted)
+		go func() {
+			time.Sleep(100 * time.Millisecond)
+			core.Shutdown()
+		}()
+	})
 	mux.Handle("/", winserver.NewStaticHandler(dist))
 
 	server := &http.Server{
 		Addr:              backendAddr,
-		Handler:           mux,
+		Handler:           winserver.Guard(mux),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 
@@ -90,7 +117,9 @@ func main() {
 	slog.Info("收到退出信号，正在关闭", "signal", fmt.Sprint(sig))
 
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	_ = server.Shutdown(ctx)
+	if err := server.Shutdown(ctx); err != nil {
+		slog.Warn("HTTP 服务关闭失败", "err", err)
+	}
 	cancel()
 	core.Shutdown()
 }

@@ -4,10 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"golang.org/x/exp/slog"
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"golang.org/x/exp/slog"
 
 	"yx-daq/internal/logger"
 	"yx-daq/internal/types"
@@ -26,9 +27,9 @@ type FiveHoleTraversalService struct {
 	interpolators map[string]*FiveHoleInterpolator
 	calibInfos    map[string][]types.FiveHoleCalibFileInfo
 
-	motionCoordinator       *MotionCoordinator
-	probeAxisMover          FiveHoleProbeAxisMover
-	probeAxisWaiter         FiveHoleProbeAxisWaiter
+	motionCoordinator *MotionCoordinator
+	probeAxisMover    FiveHoleProbeAxisMover
+	probeAxisWaiter   FiveHoleProbeAxisWaiter
 	// probeAxisPositionGetter 用于测试开始前保存初始位置、测试结束后回到初始位置
 	// 未设置（如单元测试）时跳过返回初始位置逻辑
 	probeAxisPositionGetter FiveHoleProbeAxisPositionGetter
@@ -524,8 +525,8 @@ func (s *FiveHoleTraversalService) buildTimingEstimator() *timingEstimator {
 //  6. 每探针 csvWriter.AppendPoint + eventHandler.OnDataPointAcquired
 //  7. 更新统一进度 +1，发射 progress（phase=completed）
 //  8. 检查 Pause/Cancel
-//  完成后 eventHandler.OnTestComplete
-//  测试循环退出时（自然完成 / 取消 / 致命错误）尝试把所有探针移动回 initialPositions 保存的初始位置。
+//     完成后 eventHandler.OnTestComplete
+//     测试循环退出时（自然完成 / 取消 / 致命错误）尝试把所有探针移动回 initialPositions 保存的初始位置。
 func (s *FiveHoleTraversalService) runTestLoop(taskID string, config types.FiveHoleTraversalConfig, initialPositions map[string]types.TraversalPoint) {
 	points, err := generatePoints(config)
 	if err != nil {

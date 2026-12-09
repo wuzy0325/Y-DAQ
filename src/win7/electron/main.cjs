@@ -1,13 +1,15 @@
-const { app, BrowserWindow, dialog, ipcMain, shell } = require('electron')
+const { app, BrowserWindow, dialog, ipcMain } = require('electron')
 const { spawn } = require('node:child_process')
 const http = require('node:http')
 const path = require('node:path')
 
 const BACKEND_PORT = 18181
 const BACKEND_ORIGIN = `http://127.0.0.1:${BACKEND_PORT}`
+const CLIENT_HEADER = { 'X-YX-Client': 'electron-main' }
 let backendProcess = null
 let mainWindow = null
 let isQuitting = false
+let shutdownRequested = false
 const childWindows = new Map()
 
 function backendPath() {
@@ -37,6 +39,38 @@ function startBackend() {
   })
 }
 
+function postBackend(pathname, body, timeoutMs = 1500) {
+  return new Promise(resolve => {
+    const payload = JSON.stringify(body || {})
+    const request = http.request({
+      host: '127.0.0.1',
+      port: BACKEND_PORT,
+      path: pathname,
+      method: 'POST',
+      timeout: timeoutMs,
+      headers: {
+        'Content-Type': 'application/json',
+        'Content-Length': Buffer.byteLength(payload),
+        ...CLIENT_HEADER,
+      },
+    }, response => {
+      response.resume()
+      resolve(response.statusCode || 0)
+    })
+    request.on('timeout', () => {
+      request.destroy()
+      resolve(0)
+    })
+    request.on('error', () => resolve(0))
+    request.write(payload)
+    request.end()
+  })
+}
+
+function requestBackendShutdown() {
+  return postBackend('/api/shutdown', {}, 2000)
+}
+
 function waitForBackend(timeoutMs = 20000) {
   const deadline = Date.now() + timeoutMs
   return new Promise((resolve, reject) => {
@@ -63,6 +97,18 @@ function waitForBackend(timeoutMs = 20000) {
   })
 }
 
+function resolveWindowURL(raw) {
+  if (!raw) return BACKEND_ORIGIN
+  if (raw.startsWith('http')) {
+    try {
+      return new URL(raw).origin === BACKEND_ORIGIN ? raw : null
+    } catch {
+      return null
+    }
+  }
+  return `${BACKEND_ORIGIN}${raw.startsWith('/') ? '' : '/'}${raw}`
+}
+
 function createMainWindow() {
   mainWindow = new BrowserWindow({
     title: 'YX-DAQ 数据采集系统',
@@ -87,8 +133,13 @@ function createMainWindow() {
   mainWindow.loadURL(BACKEND_ORIGIN)
 
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    openChildWindow({ url, title: 'YX-DAQ', width: 1400, height: 960 })
+    if (resolveWindowURL(url)) {
+      openChildWindow({ url, title: 'YX-DAQ', width: 1400, height: 960 })
+    }
     return { action: 'deny' }
+  })
+  mainWindow.webContents.on('will-navigate', (event, url) => {
+    if (resolveWindowURL(url) === null) event.preventDefault()
   })
 
   mainWindow.on('close', async event => {
@@ -114,7 +165,8 @@ function createMainWindow() {
 }
 
 function openChildWindow(options) {
-  const url = options.url && options.url.startsWith('http') ? options.url : `${BACKEND_ORIGIN}${options.url || '/'}`
+  const url = resolveWindowURL(options.url)
+  if (!url) return null
   const key = options.name || url
   const existing = childWindows.get(key)
   if (existing && !existing.isDestroyed()) {
@@ -137,13 +189,21 @@ function openChildWindow(options) {
   })
   win.removeMenu()
   win.loadURL(url)
-  win.on('closed', () => childWindows.delete(key))
+  win.webContents.on('will-navigate', (event, targetURL) => {
+    if (resolveWindowURL(targetURL) === null) event.preventDefault()
+  })
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+  win.on('closed', () => {
+    childWindows.delete(key)
+    void postBackend('/api/window/closed', { name: options.name || key })
+  })
   childWindows.set(key, win)
   return win
 }
 
-ipcMain.handle('dialog:open', async (_event, options) => {
-  const result = await dialog.showOpenDialog(mainWindow, {
+ipcMain.handle('dialog:open', async (event, options) => {
+  const parent = BrowserWindow.fromWebContents(event.sender) || mainWindow
+  const result = await dialog.showOpenDialog(parent, {
     title: options.title,
     filters: options.filters,
     properties: options.properties,
@@ -151,12 +211,13 @@ ipcMain.handle('dialog:open', async (_event, options) => {
   return { canceled: result.canceled, filePaths: result.filePaths }
 })
 
-ipcMain.handle('dialog:save', async (_event, options) => {
+ipcMain.handle('dialog:save', async (event, options) => {
+  const parent = BrowserWindow.fromWebContents(event.sender) || mainWindow
   let defaultPath = options.defaultPath
   if (defaultPath && !path.isAbsolute(defaultPath)) {
     defaultPath = path.join(app.getPath('documents'), defaultPath)
   }
-  const result = await dialog.showSaveDialog(mainWindow, {
+  const result = await dialog.showSaveDialog(parent, {
     title: options.title,
     defaultPath,
     filters: options.filters,
@@ -166,6 +227,11 @@ ipcMain.handle('dialog:save', async (_event, options) => {
 
 ipcMain.handle('window:open', async (_event, options) => {
   openChildWindow(options || {})
+})
+
+ipcMain.handle('window:is-focused', event => {
+  const win = BrowserWindow.fromWebContents(event.sender)
+  return !!win && win.isFocused()
 })
 
 app.whenReady().then(async () => {
@@ -193,10 +259,16 @@ app.whenReady().then(async () => {
 
 app.on('window-all-closed', () => app.quit())
 
-app.on('before-quit', () => {
+app.on('before-quit', event => {
+  if (shutdownRequested) return
+  shutdownRequested = true
   isQuitting = true
-  if (backendProcess) {
-    backendProcess.kill()
-    backendProcess = null
-  }
+  event.preventDefault()
+  requestBackendShutdown().then(() => new Promise(resolve => setTimeout(resolve, 1200))).finally(() => {
+    if (backendProcess) {
+      backendProcess.kill()
+      backendProcess = null
+    }
+    app.quit()
+  })
 })

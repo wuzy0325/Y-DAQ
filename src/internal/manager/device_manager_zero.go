@@ -2,10 +2,11 @@ package manager
 
 import (
 	"fmt"
-	"golang.org/x/exp/slog"
 	"sort"
 	"sync"
 	"time"
+
+	"golang.org/x/exp/slog"
 
 	"yx-daq/internal/types"
 )

@@ -2,9 +2,10 @@ package three_hole
 
 import (
 	"fmt"
-	"golang.org/x/exp/slog"
 	"sync"
 	"time"
+
+	"golang.org/x/exp/slog"
 
 	"yx-daq/internal/logger"
 	"yx-daq/internal/types"
@@ -290,4 +291,3 @@ func (s *ThreeHoleTraversalService) runTestLoop(taskID string, config types.Thre
 		}
 	}
 }
-

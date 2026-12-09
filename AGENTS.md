@@ -1,7 +1,7 @@
 # YX-DAQ —— Agent instructions
 
 > **当前分支：`lts/win7`（Windows 7 LTS）**。本分支不使用 Wails：桌面壳为 Electron 22.3.27，
-> 前后端通过 HTTP JSON-RPC + SSE 通信，Go 固定 1.20.14。主线 Wails 说明仅作业务层参考；
+> 前后端通过 HTTP JSON-RPC + WebSocket 通信，Go 固定 1.20.14。主线 Wails 说明仅作业务层参考；
 > Win7 构建/架构见 [docs/win7/README.md](docs/win7/README.md) 与
 > [docs/win7/SYNC-STATE.md](docs/win7/SYNC-STATE.md)。
 
@@ -105,8 +105,8 @@ Test files (pattern: `src/**/*.{test,spec}.{js,ts}`): 按 `src/internal/` 和 `s
 
 > 所有源码（Go + 前端 + Wails 工程文件）统一在 `src/` 下。`wails3`/`go` 命令在 `src/` 运行，构建产物输出到仓库根 `bin/`。
 
-- `src/main.go` — Win7 HTTP entrypoint：创建 Core、内嵌 `frontend/dist`、启动 `127.0.0.1:18181` 的 RPC/SSE/静态服务
-- `src/win7/` — Win7 平台层：`wailsstub`（Wails 兼容层）、`server`（RPC/SSE/对话框桥）、`electron`（Electron shell/NSIS 构建）
+- `src/main.go` — Win7 HTTP entrypoint：创建 Core、内嵌 `frontend/dist`、启动 `127.0.0.1:18181` 的 RPC/WebSocket/静态服务
+- `src/win7/` — Win7 平台层：`server`（RPC/WebSocket/对话框桥）、`electron`（Electron shell/NSIS 构建）；`src/internal/wailscompat/` 为 Wails API 兼容层
 - `src/internal/app/` — Wails v3 service layer: `Core` (lifecycle/DI), `CoreService`, `DeviceService`, `MotionService`, `ThreeHoleService`, `FiveHoleService`, `PitotService`, `CalibrationService`, `DataService`, `ConfigService`. Events: `daq:data-snapshot`, `device:status-updated`, `motion:status-updated`, `calibration:*`, `three-hole:*`, `five-hole:*`, `pitot:*`
 - `src/internal/types/` — shared types and constants (包括三孔、五孔、皮托管探针类型，零依赖)
 - `src/internal/driver/` — hardware drivers: `xy_daq16.go` / `yx_daqt.go` (TCP 采集), `b140.go` (motion TCP), `simulated_device.go`, `simulated_motion.go`

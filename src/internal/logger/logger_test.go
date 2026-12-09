@@ -1,12 +1,13 @@
 package logger
 
 import (
-	"golang.org/x/exp/slog"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
+
+	"golang.org/x/exp/slog"
 
 	"yx-daq/internal/types"
 )

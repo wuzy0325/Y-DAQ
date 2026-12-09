@@ -9,6 +9,9 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+if ($Version -ne "1.20.14") { throw "本脚本仅支持 Go 1.20.14（最后支持 Win7 的版本）" }
+$expectedSha256 = "0E0D0190406EAD891D94ECF00F961BB5CFA15DDD47499D2649F12EEE80AEE110"
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
 $sources = @(
     "https://golang.google.cn/dl/go$Version.windows-amd64.zip",
@@ -37,6 +40,11 @@ foreach ($url in $sources) {
     }
 }
 if (-not $downloaded) { throw "all mirrors failed" }
+$actualSha256 = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash
+if ($actualSha256 -ne $expectedSha256) {
+    Remove-Item -LiteralPath $zip -Force
+    throw "Go 安装包 SHA256 校验失败: 期望 $expectedSha256，实际 $actualSha256"
+}
 
 $tempExtract = Join-Path $env:TEMP "go$Version-extract"
 if (Test-Path $tempExtract) { Remove-Item -LiteralPath $tempExtract -Recurse -Force }

@@ -3,11 +3,12 @@ package five_hole
 import (
 	"errors"
 	"fmt"
-	"golang.org/x/exp/slog"
 	"math"
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"golang.org/x/exp/slog"
 
 	"yx-daq/internal/types"
 )
@@ -351,7 +352,7 @@ func OutlierFilteredAvg(values []float64) float64 {
 	}
 	var filtered []float64
 	for _, v := range values {
-		if math.Abs(v - mean) <= 3*stdDev {
+		if math.Abs(v-mean) <= 3*stdDev {
 			filtered = append(filtered, v)
 		}
 	}

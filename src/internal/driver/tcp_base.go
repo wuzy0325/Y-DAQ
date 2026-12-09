@@ -2,11 +2,12 @@ package driver
 
 import (
 	"fmt"
-	"golang.org/x/exp/slog"
 	"net"
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"golang.org/x/exp/slog"
 
 	"yx-daq/internal/logger"
 	"yx-daq/internal/types"

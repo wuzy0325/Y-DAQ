@@ -2,6 +2,7 @@ package three_hole
 
 import (
 	"fmt"
+
 	"golang.org/x/exp/slog"
 
 	"yx-daq/internal/types"
@@ -11,7 +12,7 @@ import (
 type EventHandler struct {
 	testManager    *TestManager
 	dataProcessor  *DataProcessor
-	csvWriter     *ThreeHoleCsvWriter
+	csvWriter      *ThreeHoleCsvWriter
 	eventPublisher ThreeHoleEventPublisher
 	// channelPrecision 设备通道采集精度查询（用于落盘小数位与界面显示对齐）；未注入时回退默认精度
 	channelPrecision types.ChannelPrecisionGetter
@@ -22,7 +23,7 @@ func NewEventHandler(testManager *TestManager, dataProcessor *DataProcessor, csv
 	return &EventHandler{
 		testManager:    testManager,
 		dataProcessor:  dataProcessor,
-		csvWriter:     csvWriter,
+		csvWriter:      csvWriter,
 		eventPublisher: publisher,
 	}
 }

@@ -4,7 +4,7 @@
 
 基于 Wails v3（Go 1.23 + Vue 3 + TypeScript + Vite 3 + Element Plus + ECharts 6）。
 
-> **Windows 7 版本**：`lts/win7` 分支使用 Electron 22.3.27 + Go 1.20.14 + HTTP/SSE 替代 Wails，
+> **Windows 7 版本**：`lts/win7` 分支使用 Electron 22.3.27 + Go 1.20.14 + HTTP/WebSocket 替代 Wails，
 > 提供 Win7 SP1 x64 安装包。构建与限制见 [docs/win7/README.md](docs/win7/README.md)。
 
 ## 技术栈

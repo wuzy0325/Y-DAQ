@@ -3,10 +3,11 @@ package pitot
 import (
 	"encoding/csv"
 	"fmt"
-	"golang.org/x/exp/slog"
 	"os"
 	"path/filepath"
 	"time"
+
+	"golang.org/x/exp/slog"
 
 	"yx-daq/internal/types"
 )

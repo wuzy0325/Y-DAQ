@@ -3,8 +3,9 @@ package pitot
 import (
 	"context"
 	"fmt"
-	"golang.org/x/exp/slog"
 	"time"
+
+	"golang.org/x/exp/slog"
 
 	"yx-daq/internal/logger"
 	"yx-daq/internal/types"

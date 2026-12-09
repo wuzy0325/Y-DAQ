@@ -3,15 +3,16 @@ package app
 import (
 	"encoding/json"
 	"fmt"
-	"golang.org/x/exp/slog"
 	"os"
 	"path/filepath"
 	"time"
 
+	"golang.org/x/exp/slog"
+
 	"yx-daq/internal/pitot"
 	"yx-daq/internal/types"
 
-	"github.com/wailsapp/wails/v3/pkg/application"
+	"yx-daq/internal/wailscompat"
 )
 
 // PitotService 皮托管移位测试服务（Wails 绑定层，单实例管理 1-8 探针）
@@ -120,7 +121,7 @@ func (s *PitotService) SelectAndStartPitotRealtimeRecording() (string, error) {
 	svc := s.Core.PitotService
 
 	dlg := s.Core.App.Dialog.SaveFile()
-	dlg.SetOptions(&application.SaveFileDialogOptions{
+	dlg.SetOptions(&wailscompat.SaveFileDialogOptions{
 		Title:    "选择皮托管实时数据保存位置",
 		Filename: fmt.Sprintf("pitot-realtime-%s.csv", time.Now().Format("2006-01-02-15-04-05")),
 	})

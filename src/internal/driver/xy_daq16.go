@@ -3,10 +3,11 @@ package driver
 import (
 	"encoding/binary"
 	"fmt"
-	"golang.org/x/exp/slog"
 	"math"
 	"sync/atomic"
 	"time"
+
+	"golang.org/x/exp/slog"
 
 	"yx-daq/internal/types"
 )

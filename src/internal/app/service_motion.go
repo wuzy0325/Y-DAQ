@@ -3,7 +3,7 @@ package app
 import (
 	"yx-daq/internal/types"
 
-	"github.com/wailsapp/wails/v3/pkg/application"
+	"yx-daq/internal/wailscompat"
 )
 
 // MotionService 运动控制服务
@@ -20,14 +20,14 @@ func (s *MotionService) OpenMotionWindow() string {
 		return "focused"
 	}
 
-	win := s.Core.App.Window.NewWithOptions(application.WebviewWindowOptions{
+	win := s.Core.App.Window.NewWithOptions(wailscompat.WebviewWindowOptions{
 		Name:             winName,
 		Title:            "运动控制",
 		Width:            1400,
 		Height:           960,
 		MinWidth:         1100,
 		MinHeight:        800,
-		BackgroundColour: application.NewRGB(10, 10, 26),
+		BackgroundColour: wailscompat.NewRGB(10, 10, 26),
 		URL:              "/#/motion?window=1",
 	})
 	win.Show()

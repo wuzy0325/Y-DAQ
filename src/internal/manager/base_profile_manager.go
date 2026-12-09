@@ -1,8 +1,9 @@
 package manager
 
 import (
-	"golang.org/x/exp/slog"
 	"sync"
+
+	"golang.org/x/exp/slog"
 
 	"yx-daq/internal/storage"
 )

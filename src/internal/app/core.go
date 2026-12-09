@@ -4,11 +4,12 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"golang.org/x/exp/slog"
 	"os"
 	"path/filepath"
 	"sync"
 	"time"
+
+	"golang.org/x/exp/slog"
 
 	"yx-daq/internal/calibration"
 	"yx-daq/internal/five_hole"
@@ -20,12 +21,12 @@ import (
 	"yx-daq/internal/three_hole"
 	"yx-daq/internal/types"
 
-	"github.com/wailsapp/wails/v3/pkg/application"
+	"yx-daq/internal/wailscompat"
 )
 
-// Core 核心业务管理器，持有所有子系统和 *application.Application 引用
+// Core 核心业务管理器，持有所有子系统和 *wailscompat.Application 引用
 type Core struct {
-	App               *application.App
+	App               *wailscompat.App
 	DeviceManager     *manager.DeviceManager
 	MotionManager     *manager.MotionControllerManager
 	AcquisitionHub    *manager.AcquisitionHub
@@ -67,7 +68,7 @@ func NewCore() *Core {
 }
 
 // Startup 初始化所有子系统
-func (c *Core) Startup(app *application.App) {
+func (c *Core) Startup(app *wailscompat.App) {
 	c.App = app
 
 	configDir := c.getConfigDir()
@@ -523,7 +524,7 @@ func (c *Core) initPitot() {
 
 // FiveHoleEventPublisher 五孔事件发布器
 type FiveHoleEventPublisher struct {
-	app *application.App
+	app *wailscompat.App
 }
 
 func (p *FiveHoleEventPublisher) EmitProgress(event types.FiveHoleTraversalProgressEvent) {
@@ -789,7 +790,7 @@ func (c *Core) EmergencyStopWithRetry(mcID string) {
 
 // PitotEventPublisher 皮托管事件发布器
 type PitotEventPublisher struct {
-	app *application.App
+	app *wailscompat.App
 }
 
 func (p *PitotEventPublisher) EmitProgress(event types.PitotTraversalProgressEvent) {

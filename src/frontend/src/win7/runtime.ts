@@ -1,5 +1,5 @@
 // Windows 7 LTS 分支的 Wails Runtime 兼容层。
-// 绑定文件仍然调用 Call.ByID / Create / Events，这里把它们转到本地 HTTP RPC + SSE。
+// 绑定文件仍然调用 Call.ByID / Create / Events，这里把它们转到本地 HTTP RPC + WebSocket。
 import { rpcMap } from './rpcMap'
 
 type EventHandler = (event: { data: any }) => void
@@ -27,34 +27,56 @@ interface DialogResponse {
   error?: string
 }
 
+const clientId = typeof crypto !== 'undefined' && crypto.randomUUID
+  ? crypto.randomUUID()
+  : `win-${Date.now()}-${Math.random()}`
+const clientHeaders = { 'X-YX-Client': clientId }
 const subscribers = new Map<string, Set<EventHandler>>()
-let source: EventSource | null = null
+let socket: WebSocket | null = null
+let lastEventId = 0
+let reconnectTimer: ReturnType<typeof setTimeout> | null = null
 
-function ensureEventSource(): void {
-  if (source || typeof EventSource === 'undefined') return
-  source = new EventSource('/api/events')
-  source.onmessage = (event: MessageEvent<string>) => {
+function ensureSocket(): void {
+  if (typeof WebSocket === 'undefined') return
+  if (socket && (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING)) return
+  const protocol = location.protocol === 'https:' ? 'wss' : 'ws'
+  socket = new WebSocket(`${protocol}://${location.host}/api/events?lastEventId=${lastEventId}`)
+  socket.onmessage = (event: MessageEvent<string>) => {
     try {
-      const envelope = JSON.parse(event.data) as { event: string; data: any }
-      if (envelope.event === 'dialog:open') {
-        void handleDialog(envelope.data as DialogOpenRequest)
-        return
-      }
-      if (envelope.event === 'app:open-window') {
-        handleOpenWindow(envelope.data as { url: string; title: string; width: number; height: number })
-        return
-      }
-      const handlers = subscribers.get(envelope.event)
-      if (!handlers) return
-      for (const handler of [...handlers]) {
-        try {
-          handler({ data: envelope.data })
-        } catch (error) {
-          console.error(`SSE 事件处理失败 ${envelope.event}:`, error)
-        }
-      }
+      const envelope = JSON.parse(event.data) as { id?: number; event: string; data: any }
+      if (typeof envelope.id === 'number') lastEventId = envelope.id
+      handleEvent(envelope.event, envelope.data)
     } catch (error) {
-      console.error('SSE 消息解析失败:', error)
+      console.error('WebSocket 消息解析失败:', error)
+    }
+  }
+  socket.onclose = () => {
+    socket = null
+    if (reconnectTimer) return
+    reconnectTimer = setTimeout(() => {
+      reconnectTimer = null
+      ensureSocket()
+    }, 1500)
+  }
+  socket.onerror = () => socket?.close()
+}
+
+function handleEvent(name: string, data: any): void {
+  if (name === 'dialog:open') {
+    void handleDialog(data as DialogOpenRequest)
+    return
+  }
+  if (name === 'app:open-window') {
+    handleOpenWindow(data as { url: string; title: string; width: number; height: number })
+    return
+  }
+  const handlers = subscribers.get(name)
+  if (!handlers) return
+  for (const handler of [...handlers]) {
+    try {
+      handler({ data })
+    } catch (error) {
+      console.error(`事件处理失败 ${name}:`, error)
     }
   }
 }
@@ -74,6 +96,8 @@ async function handleDialog(request: DialogOpenRequest): Promise<void> {
   try {
     const api = window.electronAPI
     if (!api) throw new Error('Electron 文件对话框桥未注入')
+    // 对话框事件会广播给所有窗口；只由当前聚焦窗口弹出，避免多窗口重复弹框。
+    if (!(await api.isFocused())) return
     if (request.kind === 'save') {
       const result = await api.showSaveDialog({
         title: request.title,
@@ -109,7 +133,7 @@ async function handleDialog(request: DialogOpenRequest): Promise<void> {
   try {
     await fetch('/api/dialog/response', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...clientHeaders },
       body: JSON.stringify(response),
     })
   } catch (error) {
@@ -127,7 +151,7 @@ function handleOpenWindow(options: { url: string; title: string; width: number; 
 
 export const Events = {
   On(channel: string, handler: EventHandler): () => void {
-    ensureEventSource()
+    ensureSocket()
     if (!subscribers.has(channel)) subscribers.set(channel, new Set())
     subscribers.get(channel)!.add(handler)
     return () => {
@@ -147,7 +171,7 @@ export const Call = {
     }
     return fetch('/api/rpc', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...clientHeaders },
       body: JSON.stringify({ service: target.service, method: target.method, args }),
     }).then(async response => {
       let body: any
@@ -164,7 +188,7 @@ export const Call = {
   },
 }
 
-export class CancellablePromise<T> extends Promise<T> {}
+export type CancellablePromise<T> = Promise<T>
 
 export const Create = {
   Array: (create: (value: any) => any) => (value: any) => Array.isArray(value) ? value.map(create) : value,

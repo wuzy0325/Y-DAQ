@@ -2,9 +2,10 @@ package driver
 
 import (
 	"fmt"
-	"golang.org/x/exp/slog"
 	"strconv"
 	"strings"
+
+	"golang.org/x/exp/slog"
 )
 
 // AD 平均次数命令（真机实测校准）：

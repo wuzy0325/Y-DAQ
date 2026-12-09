@@ -3,12 +3,13 @@ package five_hole
 import (
 	"encoding/csv"
 	"fmt"
-	"golang.org/x/exp/slog"
 	"os"
 	"path/filepath"
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"golang.org/x/exp/slog"
 
 	"yx-daq/internal/types"
 )
@@ -126,8 +127,8 @@ func (r *RealtimeRecorder) Record(evt types.FiveHoleTraversalRealtimeEvent) {
 			formatPrec(item.InterpResult.VzProbe, types.WritePrecVxyz),
 		}
 		if err := r.writer.Write(record); err != nil {
-				slog.Debug("realtime recorder write failed", "err", err)
-			}
+			slog.Debug("realtime recorder write failed", "err", err)
+		}
 	}
 	r.writer.Flush()
 }

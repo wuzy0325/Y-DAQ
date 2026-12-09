@@ -2,14 +2,15 @@ package app
 
 import (
 	"fmt"
-	"golang.org/x/exp/slog"
 	"os"
 	"path/filepath"
 	"time"
 
+	"golang.org/x/exp/slog"
+
 	"yx-daq/internal/types"
 
-	"github.com/wailsapp/wails/v3/pkg/application"
+	"yx-daq/internal/wailscompat"
 )
 
 // DataService 数据录制与导出服务
@@ -56,7 +57,7 @@ func (s *DataService) ExportCalibrationPDF() error {
 	}
 
 	dlg := s.Core.App.Dialog.SaveFile()
-	dlg.SetOptions(&application.SaveFileDialogOptions{
+	dlg.SetOptions(&wailscompat.SaveFileDialogOptions{
 		Title:    "导出校准PDF报告",
 		Filename: fmt.Sprintf("calibration-report-%s.pdf", time.Now().Format("2006-01-02-15-04-05")),
 	})

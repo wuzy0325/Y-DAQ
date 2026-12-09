@@ -2,17 +2,42 @@ package winserver
 
 import (
 	"encoding/json"
-	"fmt"
-	"log"
 	"net/http"
+	"strconv"
 	"sync"
 	"time"
+
+	"github.com/gorilla/websocket"
+	"golang.org/x/exp/slog"
 )
 
-// Hub 是 SSE 事件中枢：服务层通过 Emit 广播，Electron 渲染进程通过 /api/events 订阅。
+// Hub 是事件中枢：服务层通过 Emit 广播，Electron 渲染进程通过 /api/events WebSocket 订阅。
+// 事件带单调 ID 并保留最近 historyLimit 条，客户端重连时按 lastEventId 补发。
 type Hub struct {
 	mu      sync.RWMutex
 	clients map[chan []byte]struct{}
+	nextID  uint64
+	history []historyFrame
+}
+
+const historyLimit = 512
+
+var upgrader = websocket.Upgrader{
+	ReadBufferSize:  1024,
+	WriteBufferSize: 4096,
+	// 来源安全由 Guard 统一校验；这里只服务本机同源页面。
+	CheckOrigin: func(_ *http.Request) bool { return true },
+}
+
+type historyFrame struct {
+	id    uint64
+	frame []byte
+}
+
+type eventEnvelope struct {
+	ID    uint64 `json:"id"`
+	Event string `json:"event"`
+	Data  any    `json:"data"`
 }
 
 // NewHub 创建事件中枢。
@@ -20,79 +45,131 @@ func NewHub() *Hub {
 	return &Hub{clients: make(map[chan []byte]struct{})}
 }
 
-type eventEnvelope struct {
-	Event string `json:"event"`
-	Data  any    `json:"data"`
-}
-
-// Emit 广播一个事件；慢客户端队列满时丢弃该条事件，不阻塞采集协程。
+// Emit 广播一个事件；慢客户端队列满时断开该客户端，由其带 lastEventId 重连补发。
 func (h *Hub) Emit(name string, data any) {
-	payload, err := json.Marshal(eventEnvelope{Event: name, Data: data})
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.nextID++
+	payload, err := json.Marshal(eventEnvelope{ID: h.nextID, Event: name, Data: data})
 	if err != nil {
-		log.Printf("序列化事件 %s 失败: %v", name, err)
+		slog.Error("序列化事件失败", "event", name, "err", err)
 		return
 	}
-	// SSE 以 data: 单行承载 JSON；JSON 中的换行已由 Marshal 转义。
-	frame := append([]byte("data: "), payload...)
-	frame = append(frame, '\n', '\n')
-
-	h.mu.RLock()
-	defer h.mu.RUnlock()
+	h.history = append(h.history, historyFrame{id: h.nextID, frame: payload})
+	if len(h.history) > historyLimit {
+		h.history = h.history[len(h.history)-historyLimit:]
+	}
 	for ch := range h.clients {
 		select {
-		case ch <- frame:
+		case ch <- payload:
 		default:
-			// 客户端消费过慢，直接丢弃本条事件。
+			// 慢客户端：断开连接，客户端会自动重连并补发历史事件。
+			delete(h.clients, ch)
+			close(ch)
 		}
 	}
 }
 
-// ServeHTTP 处理 SSE 订阅。
+// ServeHTTP 处理 WebSocket 订阅。
 func (h *Hub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	flusher, ok := w.(http.Flusher)
-	if !ok {
-		http.Error(w, "当前服务器不支持流式响应", http.StatusInternalServerError)
+	conn, err := upgrader.Upgrade(w, r, nil)
+	if err != nil {
+		slog.Warn("WebSocket 升级失败", "err", err)
 		return
 	}
-	w.Header().Set("Content-Type", "text/event-stream")
-	w.Header().Set("Cache-Control", "no-cache")
-	w.Header().Set("Connection", "keep-alive")
-	w.Header().Set("X-Accel-Buffering", "no")
+	defer func() { _ = conn.Close() }() // 关闭错误不影响已结束的连接
 
-	ch := make(chan []byte, 128)
+	ch := make(chan []byte, 256)
 	h.mu.Lock()
 	h.clients[ch] = struct{}{}
+	replay := h.framesAfterLocked(parseLastEventID(r))
 	h.mu.Unlock()
 	defer func() {
 		h.mu.Lock()
-		delete(h.clients, ch)
+		if _, exists := h.clients[ch]; exists {
+			delete(h.clients, ch)
+			close(ch)
+		}
 		h.mu.Unlock()
 	}()
 
-	_, _ = fmt.Fprint(w, ": connected\n\n")
-	flusher.Flush()
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		conn.SetReadLimit(1024)
+		for {
+			if _, _, err := conn.ReadMessage(); err != nil {
+				return
+			}
+		}
+	}()
 
-	heartbeat := time.NewTicker(15 * time.Second)
-	defer heartbeat.Stop()
+	if err := conn.SetWriteDeadline(time.Now().Add(10 * time.Second)); err != nil {
+		return
+	}
+	for _, frame := range replay {
+		if err := conn.WriteMessage(websocket.TextMessage, frame); err != nil {
+			return
+		}
+	}
+
+	ping := time.NewTicker(20 * time.Second)
+	defer ping.Stop()
 	for {
 		select {
-		case <-r.Context().Done():
+		case <-done:
 			return
-		case frame := <-ch:
-			if _, err := w.Write(frame); err != nil {
+		case frame, open := <-ch:
+			if !open {
 				return
 			}
-			flusher.Flush()
-		case <-heartbeat.C:
-			if _, err := fmt.Fprint(w, ": ping\n\n"); err != nil {
+			if err := conn.SetWriteDeadline(time.Now().Add(10 * time.Second)); err != nil {
 				return
 			}
-			flusher.Flush()
+			if err := conn.WriteMessage(websocket.TextMessage, frame); err != nil {
+				return
+			}
+		case <-ping.C:
+			if err := conn.SetWriteDeadline(time.Now().Add(10 * time.Second)); err != nil {
+				return
+			}
+			if err := conn.WriteMessage(websocket.PingMessage, nil); err != nil {
+				return
+			}
 		}
 	}
 }
 
-// ClientCount 返回当前 SSE 订阅数（测试与诊断用）。
+func (h *Hub) framesAfterLocked(lastID uint64) [][]byte {
+	if lastID == 0 {
+		return nil
+	}
+	for i, frame := range h.history {
+		if frame.id > lastID {
+			out := make([][]byte, 0, len(h.history)-i)
+			for _, item := range h.history[i:] {
+				out = append(out, item.frame)
+			}
+			return out
+		}
+	}
+	return nil
+}
+
+func parseLastEventID(r *http.Request) uint64 {
+	raw := r.URL.Query().Get("lastEventId")
+	if raw == "" {
+		return 0
+	}
+	id, err := strconv.ParseUint(raw, 10, 64)
+	if err != nil {
+		slog.Warn("lastEventId 解析失败，按 0 处理", "value", raw, "err", err)
+		return 0
+	}
+	return id
+}
+
+// ClientCount 返回当前 WebSocket 订阅数（测试与诊断用）。
 func (h *Hub) ClientCount() int {
 	h.mu.RLock()
 	defer h.mu.RUnlock()

@@ -1,23 +1,23 @@
 package winserver
 
 import (
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"net/http"
 	"sync"
-	"sync/atomic"
 	"time"
 
-	"github.com/wailsapp/wails/v3/pkg/application"
+	"yx-daq/internal/wailscompat"
 )
 
-// DialogBridge 把后端同步文件对话框请求转成 SSE 事件，等待 Electron 渲染进程回传结果。
+// DialogBridge 把后端同步文件对话框请求转成 WebSocket 事件，等待 Electron 渲染进程回传结果。
 // 业务服务仍在 HTTP RPC 调用栈中同步等待用户选择，与 Wails 对话框行为一致。
 type DialogBridge struct {
 	hub     *Hub
 	mu      sync.Mutex
 	pending map[string]chan DialogResponse
-	nextID  atomic.Uint64
 }
 
 // DialogResponse 是渲染进程回传的对话框结果。
@@ -33,12 +33,12 @@ func NewDialogBridge(hub *Hub) *DialogBridge {
 	return &DialogBridge{hub: hub, pending: make(map[string]chan DialogResponse)}
 }
 
-// Open 实现 application.DialogHandler。
-func (d *DialogBridge) Open(req application.DialogRequest) ([]string, error) {
+// Open 实现 wailscompat.DialogHandler。
+func (d *DialogBridge) Open(req wailscompat.DialogRequest) ([]string, error) {
 	if d.hub.ClientCount() == 0 {
 		return nil, fmt.Errorf("桌面界面未连接，无法打开文件对话框")
 	}
-	id := fmt.Sprintf("dlg-%d", d.nextID.Add(1))
+	id := newDialogID()
 	ch := make(chan DialogResponse, 1)
 	d.mu.Lock()
 	d.pending[id] = ch
@@ -49,15 +49,24 @@ func (d *DialogBridge) Open(req application.DialogRequest) ([]string, error) {
 		d.mu.Unlock()
 	}()
 
-	payload := map[string]any{
-		"id":               id,
-		"kind":             req.Kind,
-		"title":            req.Title,
-		"defaultName":      req.DefaultName,
-		"filters":          req.Filters,
-		"allowFiles":       req.AllowFiles,
-		"allowDirectories": req.AllowDirectories,
-		"multiple":         req.Multiple,
+	payload := struct {
+		ID               string                     `json:"id"`
+		Kind             string                     `json:"kind"`
+		Title            string                     `json:"title"`
+		DefaultName      string                     `json:"defaultName"`
+		Filters          []wailscompat.DialogFilter `json:"filters"`
+		AllowFiles       bool                       `json:"allowFiles"`
+		AllowDirectories bool                       `json:"allowDirectories"`
+		Multiple         bool                       `json:"multiple"`
+	}{
+		ID:               id,
+		Kind:             req.Kind,
+		Title:            req.Title,
+		DefaultName:      req.DefaultName,
+		Filters:          req.Filters,
+		AllowFiles:       req.AllowFiles,
+		AllowDirectories: req.AllowDirectories,
+		Multiple:         req.Multiple,
 	}
 	d.hub.Emit("dialog:open", payload)
 
@@ -100,17 +109,34 @@ func (d *DialogBridge) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// WindowOpenHandler 把打开独立窗口的请求转成 SSE 事件，由 Electron 主进程创建 BrowserWindow。
-func WindowOpenHandler(hub *Hub) application.WindowOpenHandler {
-	return func(options application.WebviewWindowOptions) {
-		hub.Emit("app:open-window", map[string]any{
-			"name":      options.Name,
-			"title":     options.Title,
-			"url":       options.URL,
-			"width":     options.Width,
-			"height":    options.Height,
-			"minWidth":  options.MinWidth,
-			"minHeight": options.MinHeight,
-		})
+// WindowOpenHandler 把打开独立窗口的请求转成 WebSocket 事件，由 Electron 主进程创建 BrowserWindow。
+func WindowOpenHandler(hub *Hub) wailscompat.WindowOpenHandler {
+	return func(options wailscompat.WebviewWindowOptions) {
+		payload := struct {
+			Name      string `json:"name"`
+			Title     string `json:"title"`
+			URL       string `json:"url"`
+			Width     int    `json:"width"`
+			Height    int    `json:"height"`
+			MinWidth  int    `json:"minWidth"`
+			MinHeight int    `json:"minHeight"`
+		}{
+			Name:      options.Name,
+			Title:     options.Title,
+			URL:       options.URL,
+			Width:     options.Width,
+			Height:    options.Height,
+			MinWidth:  options.MinWidth,
+			MinHeight: options.MinHeight,
+		}
+		hub.Emit("app:open-window", payload)
 	}
+}
+
+func newDialogID() string {
+	var raw [16]byte
+	if _, err := rand.Read(raw[:]); err != nil {
+		return fmt.Sprintf("dlg-%d", time.Now().UnixNano())
+	}
+	return "dlg-" + hex.EncodeToString(raw[:])
 }

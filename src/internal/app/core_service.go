@@ -3,7 +3,7 @@ package app
 import (
 	"context"
 
-	"github.com/wailsapp/wails/v3/pkg/application"
+	"yx-daq/internal/wailscompat"
 )
 
 // CoreService 应用生命周期管理服务
@@ -12,8 +12,8 @@ type CoreService struct {
 }
 
 // ServiceStartup 在服务注册时调用，初始化核心
-func (s *CoreService) ServiceStartup(ctx context.Context, _ application.ServiceOptions) error {
-	s.Core.Startup(application.Get())
+func (s *CoreService) ServiceStartup(ctx context.Context, _ wailscompat.ServiceOptions) error {
+	s.Core.Startup(wailscompat.Get())
 	return nil
 }
 

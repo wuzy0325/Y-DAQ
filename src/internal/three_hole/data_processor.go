@@ -3,11 +3,12 @@ package three_hole
 import (
 	"context"
 	"fmt"
-	"golang.org/x/exp/slog"
 	"math"
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"golang.org/x/exp/slog"
 
 	"yx-daq/internal/logger"
 	"yx-daq/internal/types"
@@ -15,21 +16,21 @@ import (
 
 // DataProcessor 数据处理器
 type DataProcessor struct {
-	batchGetter      ThreeHoleBatchGetter
-	motionCtrl       ThreeHoleMotionController
-	motionWaiter     ThreeHoleMotionWaiter
-	testManager      *TestManager
-	interpolator     *ThreeHoleInterpolator
-	eventPublisher   ThreeHoleEventPublisher
+	batchGetter    ThreeHoleBatchGetter
+	motionCtrl     ThreeHoleMotionController
+	motionWaiter   ThreeHoleMotionWaiter
+	testManager    *TestManager
+	interpolator   *ThreeHoleInterpolator
+	eventPublisher ThreeHoleEventPublisher
 
 	// 实时监控相关
 	monitorRunning atomic.Bool
 	monitorCtx     context.Context
 	monitorCancel  context.CancelFunc
 	// 标记是否正在执行测试，避免监控和测试数据冲突
-	testRunning    atomic.Bool
+	testRunning atomic.Bool
 	// 节流：readRawData 缺数据时只打一次 WARN，数据恢复后重置
-	noDataWarned   atomic.Bool
+	noDataWarned atomic.Bool
 
 	// 实时数据录制
 	realtimeRecorder *RealtimeRecorder

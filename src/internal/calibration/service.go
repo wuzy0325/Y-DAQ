@@ -3,10 +3,11 @@ package calibration
 import (
 	"context"
 	"fmt"
-	"golang.org/x/exp/slog"
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"golang.org/x/exp/slog"
 
 	"yx-daq/internal/logger"
 	"yx-daq/internal/types"
@@ -30,12 +31,12 @@ type EventPublisher interface {
 
 // CalibrationService 校准服务
 type CalibrationService struct {
-	mu       sync.Mutex
-	status   types.CalibrationTaskStatus
-	running  atomic.Bool
-	paused   atomic.Bool
-	ctx      context.Context
-	cancel   context.CancelFunc
+	mu      sync.Mutex
+	status  types.CalibrationTaskStatus
+	running atomic.Bool
+	paused  atomic.Bool
+	ctx     context.Context
+	cancel  context.CancelFunc
 
 	config         types.CalibrationConfig
 	dataGetter     DataGetter

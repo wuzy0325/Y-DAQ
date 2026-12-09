@@ -17,14 +17,19 @@ try {
 
 Write-Host '[2/3] 使用 Go 1.20.14 构建 Win7 后端' -ForegroundColor Cyan
 $go = 'C:\go-versions\go1.20.14\bin\go.exe'
-if (Test-Path $go) {
-    $env:GOROOT = 'C:\go-versions\go1.20.14'
-    $env:PATH = "$env:GOROOT\bin;$env:PATH"
-} else {
-    $go = 'go'
+if (-not (Test-Path $go)) {
+    throw "未找到 Go 1.20.14: $go。请先运行 src/win7/scripts/install-go1.20.14.ps1"
 }
+$goVersion = (& $go version) -join ' '
+if ($goVersion -notmatch 'go1\.20\.14') {
+    throw "Win7 构建必须使用 Go 1.20.14，当前: $goVersion"
+}
+$env:GOROOT = 'C:\go-versions\go1.20.14'
+$env:PATH = "$env:GOROOT\bin;$env:PATH"
 $env:GOWORK = 'off'
 $env:CGO_ENABLED = '0'
+$env:GOOS = 'windows'
+$env:GOARCH = 'amd64'
 New-Item -ItemType Directory -Force -Path $backendDir | Out-Null
 Push-Location $srcRoot
 try {

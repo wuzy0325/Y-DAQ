@@ -40,6 +40,7 @@ export interface ElectronAPI {
   showOpenDialog(options: ElectronOpenDialogOptions): Promise<ElectronOpenDialogResult>
   showSaveDialog(options: ElectronSaveDialogOptions): Promise<ElectronSaveDialogResult>
   openWindow(options: ElectronOpenWindowOptions): Promise<void>
+  isFocused(): Promise<boolean>
 }
 
 declare global {

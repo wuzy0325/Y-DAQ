@@ -3,7 +3,6 @@ package driver
 import (
 	"bufio"
 	"fmt"
-	"golang.org/x/exp/slog"
 	"math"
 	"net"
 	"strconv"
@@ -11,6 +10,8 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"golang.org/x/exp/slog"
 
 	"yx-daq/internal/logger"
 	"yx-daq/internal/types"

@@ -2,8 +2,9 @@ package logger
 
 import (
 	"fmt"
-	"golang.org/x/exp/slog"
 	"runtime"
+
+	"golang.org/x/exp/slog"
 )
 
 // Recover 捕获并记录 panic（用法：defer logger.Recover("receiveLoop")）。
