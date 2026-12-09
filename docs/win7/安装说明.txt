@@ -1,0 +1,31 @@
+﻿YX-DAQ Windows 7 安装说明
+==========================
+
+如果双击安装包出现：
+  NSIS Error
+  Error writing temporary file. Make sure your temp folder is valid.
+
+说明安装程序无法写入当前用户的 %TEMP% 目录（常见于受限账户、临时目录被安全软件
+重定向或 TEMP 指向不存在的路径）。安装包本身没有损坏，任选一种方式安装：
+
+方式一：使用修复脚本（推荐，仍然安装到系统）
+  1. 将 install-win7-with-temp.cmd 与安装包放在同一目录；
+  2. 双击 install-win7-with-temp.cmd；
+  3. 脚本会把 TEMP 指向安装包所在目录下的 yx-daq-temp，再启动安装程序。
+
+方式二：使用免安装 ZIP
+  1. 解压 YX-DAQ-win7-0.1.0-win7.1-win.zip 到任意可写目录；
+  2. 双击 YX-DAQ-win7.exe 运行。
+  ZIP 版本不需要安装，也不会使用 %TEMP% 解压。
+
+如果仍然失败：
+  - 确认当前账户对安装包所在目录有写权限；
+  - 尝试把安装包和脚本放到 D:\YX-DAQ-Install 这类简单路径；
+  - 不要直接在压缩包预览窗口中运行，先完整解压。
+
+系统要求：
+  - Windows 7 SP1 x64
+  - SHA-2 补丁 KB4474419 / KB4490628
+  - KB2533623
+  - VC++ 2015-2019 运行库
+  - 安装包未签名，SmartScreen 可能提示

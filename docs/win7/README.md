@@ -43,6 +43,15 @@ Go 后端 (src/main.go + src/win7/server)
 绑定数字 ID 与方法名映射由 `src/win7/scripts/gen-rpc-map.mjs` 生成，提交在
 `src/frontend/src/win7/rpcMap.ts`。**重新生成绑定后必须重新运行该脚本。**
 
+
+### 2.1 安装包报 “Error writing temporary file”
+
+这是 NSIS 安装器无法写入当前用户 `%TEMP%` 导致的，不是安装包损坏。任选一种：
+
+- 使用 `install-win7-with-temp.cmd`（与安装包同目录）启动；脚本把 TEMP 指向安装包目录下的 `yx-daq-temp`。
+- 使用免安装 ZIP：解压后直接运行 `YX-DAQ-win7.exe`，不使用 `%TEMP%`。
+
+详见 [安装说明.txt](安装说明.txt)。
 ## 3. 构建
 
 ### 3.1 一次性准备
@@ -105,6 +114,9 @@ go build -o win7/electron/backend/yx-daq-backend.exe .
   - SHA256：`CB72D16062F6A272F029C3548A2DD2BE6C42166C1673E2F483725FB3E1B8FACB`
   - 本机 `/S /D=<临时目录>` 静默安装通过，安装目录包含 `YX-DAQ-win7.exe` 与
     `resources/backend/yx-daq-backend.exe`
+- 免安装 ZIP（用于 `%TEMP%` 不可写的环境）
+  - 文件：`YX-DAQ-win7-0.1.0-win7.1-win.zip`（98,023,553 bytes）
+  - SHA256：`1DC4C65F6B70030C73C48FDF9CF21DAC19DE871CD193FD21E02FE96D4C8E4735`
 
 ## 6. 维护约定
 

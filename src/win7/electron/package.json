@@ -10,6 +10,7 @@
   "scripts": {
     "build:backend": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-backend.ps1",
     "dist:win7": "npm run build:backend && electron-builder --win nsis --x64",
+    "dist:win7:zip": "npm run build:backend && electron-builder --win zip --x64",
     "start": "electron ."
   },
   "devDependencies": {
